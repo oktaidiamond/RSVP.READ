@@ -1448,6 +1448,14 @@ function status(box, {text, progress = null, type = ''}){
 }
 function jobBegin(box){ const c = new AbortController(); box._ctrl = c; return c.signal; }
 function jobEnd(box, sig){ if (box._ctrl && box._ctrl.signal === sig) box._ctrl = null; }
+document.addEventListener('pointerover', e => {
+  const x = e.target.closest && e.target.closest('.status-x');
+  if (!x) return;
+  const word = x.closest('.status')._ctrl ? 'Cancel' : 'Dismiss';
+  x.removeAttribute('title');
+  x.dataset.tip = word;
+  x.setAttribute('aria-label', word);
+}, true);
 $$('.status-x').forEach(b => b.onclick = () => { const bx = b.closest('.status'); if (bx._ctrl) bx._ctrl.abort(); else bx.classList.remove('show'); });
 
 const pasteArea = $('#pasteArea');
@@ -1541,7 +1549,9 @@ function geminiSample(sig){
   };
 }
 
+const wf = t => String(t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u0080-\u009F\uFFFE\uFFFF]/g, ' ').replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '\uFFFD');
 function cleanPrompt(list){
+  list = wf(list);
   return `Below is text extracted from a PDF or OCR scan, split into numbered units in reading order.
 
 Find three kinds of problems:
@@ -1651,7 +1661,7 @@ async function aiClean(text, box, lines = null, sig = new AbortController().sign
     if (e && (e.name === 'AbortError' || e.code === 'cancelled')){ status(box, {text:'AI cleaning canceled'}); return null; }
     const msg = e && e.code === 'rate_limited' ? 'Rate limited, wait a moment and try again.'
       : e && e.code === 'not_granted' ? 'AI access wasn’t granted.'
-      : `AI cleaning failed: ${(e && e.message) || e}`;
+      : `AI cleaning failed: ${(e && e.message) || e}${e && e.code ? ` (${e.code})` : ''}`;
     status(box, {text:msg, type:'err'});
     return null;
   }
@@ -2342,7 +2352,9 @@ async function xaiClaudeRun(box, sig, done, note){
     const blobs = [];
     for (let p = a + 1; p <= b; p++){
       const page = await pdf.getPage(p);
-      blobs.push(await xaiPageBlob(page));
+      const blob = await xaiPageBlob(page);
+      if (!blob) throw new Error(`Couldn’t render page ${p}`);
+      blobs.push(blob);
       page.cleanup();
     }
     let r;
@@ -2385,7 +2397,7 @@ async function xaiRun(){
   } catch (e) {
     if (job !== U.job){ jobEnd(box, sig); scanBusy(false); return; }
     const kept = done.length ? ` · kept pages 1–${done[done.length - 1].to}` : '';
-    const why = e && e.name === 'AbortError' ? 'AI extraction canceled' : `AI extraction failed: ${(e && e.message) || e}`;
+    const why = e && e.name === 'AbortError' ? 'AI extraction canceled' : `AI extraction failed: ${(e && e.message) || e}${e && e.code ? ` (${e.code})` : ''}`;
     if (done.length) scanDone(fxPunct(xaiJoin(done.map(d => d.t))).text, why + kept, true, 'err');
     else status(box, e && e.name === 'AbortError' ? {text:why} : {text:why, type:'err'});
   }
@@ -4007,6 +4019,7 @@ async function wikiLookup(q){
 }
 
 function explainPrompt(sel, ctx){
+  sel = wf(sel); ctx = wf(ctx);
   return `Explain what "${sel}" means as it is used in the passage below${S.title ? `, taken from "${S.title}"` : ''}. Answer in 1 to 3 plain sentences, specific to this context. Reply with only the explanation.
 
 Passage:
