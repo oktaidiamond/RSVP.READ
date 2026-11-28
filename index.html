@@ -3084,7 +3084,7 @@ function txBarUpdate(){
 })();
 function readEta(){
   if (inPdf() || !R.pctText) return;
-  rEls.pct.textContent = (pdfVoiceActive() ? ttsEta() + ' · ' : '') + R.pctText;
+  rEls.pct.textContent = (pdfVoiceActive() && ttsEta() ? ttsEta() + ' · ' : '') + R.pctText;
 }
 function updateReadProgress(){
   txBarUpdate();
@@ -3527,7 +3527,7 @@ function pdfProgress(){
   const max = pdfEl.scrollHeight - pdfEl.clientHeight;
   const frac = PV.drag != null ? PV.drag : (max > 0 ? Math.min(1, pdfEl.scrollTop / max) : 1);
   rEls.fill.style.width = $('#readKnob').style.left = (frac * 100) + '%';
-  rEls.pct.textContent = (voice ? ttsEta() + ' · ' : '') + Math.round(frac * 100) + '%';
+  rEls.pct.textContent = (voice && ttsEta() ? ttsEta() + ' · ' : '') + Math.round(frac * 100) + '%';
   rEls.chapter.textContent = `Page ${cur} of ${PV.n}`;
   const vp = voice ? pdfVoicePage() : 0;
   let dir = '';
@@ -4371,7 +4371,7 @@ function ttsTrim(){
 }
 
 function ttsEta(){
-  if (!T.uwTotal) return '';
+  if (!T.uwTotal || T.ended) return '';
   const p = T.pace[T.voice];
   const spw = p && p.w >= 20 ? p.sec / p.w : 0.38;
   const left = Math.max(0, T.uwTotal - (T.uw[Math.min(T.u, T.units.length - 1)] || 0));
