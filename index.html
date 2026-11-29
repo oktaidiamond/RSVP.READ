@@ -388,6 +388,11 @@ body.tts-active .tts-skip{display:inline-flex}
 .pdf-view.tx-anim{transition:right .25s ease,bottom .25s ease}
 .pdf-view.tx-anim .pdf-page{transition:width .25s ease,height .25s ease}
 .pdf-page{position:relative;margin:0 auto 14px;background:#fff;border-radius:3px;box-shadow:0 2px 14px rgba(0,0,0,.35);overflow:hidden}
+.pdf-vh{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;opacity:.34;animation:pdfvh 3s ease-out forwards}
+.pdf-vh i{position:absolute;background:var(--accent);border-radius:3px}
+.pdf-vh.rm{animation-name:pdfvhr;animation-duration:1.8s}
+@keyframes pdfvh{0%,62%{opacity:.34}100%{opacity:0}}
+@keyframes pdfvhr{0%,75%{opacity:.34}100%{opacity:0}}
 .pdf-tl{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;line-height:1}
 .pdf-tl span,.pdf-tl br{color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0 0}
 .pdf-tl br::selection{background:transparent}
@@ -3512,6 +3517,78 @@ function pdfVoicePage(){
 }
 function pdfVoiceFrac(){ return T.uwTotal ? (T.uw[Math.min(T.u, T.units.length - 1)] || 0) / T.uwTotal : 0; }
 
+function pdfLocate(pg, chunk){
+  const tl = pg.querySelector('.pdf-tl');
+  if (!tl) return null;
+  const re = /[\p{L}\p{N}]/u;
+  const spans = [...tl.querySelectorAll('span')].filter(sp => sp.firstChild && sp.firstChild.nodeType === 3);
+  let hay = '';
+  const at = [];
+  spans.forEach((sp, i) => {
+    const t = sp.firstChild.data.toLowerCase();
+    for (let k = 0; k < t.length; k++) if (re.test(t[k])){ hay += t[k]; at.push([i, k]); }
+  });
+  let need = '';
+  const lc = chunk.toLowerCase();
+  for (let k = 0; k < lc.length; k++) if (re.test(lc[k])) need += lc[k];
+  if (need.length < 12 || hay.length < 12) return null;
+  let start = -1;
+  for (const L of [need.length, 120, 60, 30, 20]){
+    if (L > need.length) continue;
+    const key = need.slice(0, L);
+    const i = hay.indexOf(key);
+    if (i < 0) continue;
+    if (L < need.length && hay.indexOf(key, i + 1) >= 0) continue;
+    start = i; break;
+  }
+  if (start < 0) return null;
+  const end = Math.min(hay.length - 1, start + need.length - 1);
+  const rects = [];
+  const pr = pg.getBoundingClientRect();
+  for (let i = at[start][0]; i <= at[end][0]; i++){
+    const node = spans[i].firstChild;
+    const a = i === at[start][0] ? at[start][1] : 0;
+    const b = i === at[end][0] ? at[end][1] + 1 : node.data.length;
+    const r = document.createRange();
+    r.setStart(node, a); r.setEnd(node, Math.max(a, b));
+    const q = r.getBoundingClientRect();
+    if (q.width > 0 && q.height > 0) rects.push({l:q.left - pr.left, t:q.top - pr.top, w:q.width, h:q.height});
+  }
+  return rects.length ? rects : null;
+}
+function pdfFlash(pg, rects){
+  pdfEl.querySelectorAll('.pdf-vh').forEach(n => n.remove());
+  const box = document.createElement('div');
+  box.className = 'pdf-vh' + (reduceMotion() ? ' rm' : '');
+  rects.forEach(r => {
+    const i = document.createElement('i');
+    i.style.cssText = `left:${r.l - 2}px;top:${r.t - 1}px;width:${r.w + 4}px;height:${r.h + 2}px`;
+    box.appendChild(i);
+  });
+  box.onanimationend = () => box.remove();
+  pg.appendChild(box);
+}
+let pdfJumpTok = 0;
+async function pdfJumpVoice(){
+  const tok = ++pdfJumpTok;
+  const u = T.units[Math.min(T.u, T.units.length - 1)];
+  const p = pdfVoicePage();
+  const pg = pdfPageEl(p);
+  if (!pg) return;
+  if (!pg._done){
+    pdfGoto(p, false);
+    for (let k = 0; k < 40 && !pg._done; k++) await new Promise(r => setTimeout(r, 50));
+    if (tok !== pdfJumpTok) return;
+  }
+  let rects = null;
+  try { rects = u ? pdfLocate(pg, u.t) : null; } catch { rects = null; }
+  if (!rects){ pdfGoto(p, true); return; }
+  const y = pg.offsetTop + Math.min(...rects.map(r => r.t));
+  const to = Math.max(0, y - pdfEl.clientHeight * 0.3);
+  pdfFlash(pg, rects);
+  pdfEl.scrollTo({top:to, behavior:reduceMotion() ? 'auto' : 'smooth'});
+}
+
 function pdfPageAt(y){
   const kids = pdfEl.children;
   let lo = 0, hi = kids.length - 1;
@@ -3600,7 +3677,7 @@ $('#pdfBtn').onclick = e => {
   const pdf = b.dataset.v === 'pdf';
   if (pdf !== inPdf()) setPdfMode(pdf);
 };
-$('#pdfSync').onclick = () => pdfGoto(pdfVoicePage(), true);
+$('#pdfSync').onclick = pdfJumpVoice;
 (() => {
   const d = $('#txDiv');
   let raf = 0;
@@ -4479,13 +4556,12 @@ async function ttsStart(from){
   if (T.state !== 'loading') return;
   T.pct = Math.max(T.pct, 55);
   ttsUi();
-  const need = [T.u];
-  if (T.u + 1 < T.units.length) need.push(T.u + 1);
-  if (T.u > 0) need.push(T.u - 1);
+  const needOf = () => { const n = [T.u]; if (T.u + 1 < T.units.length) n.push(T.u + 1); if (T.u > 0) n.push(T.u - 1); return n; };
+  let need = needOf();
   const slot = 45 / need.length;
   pf = T.pct;
   const t0 = performance.now();
-  while (T.state === 'loading' && need.some(i => !T.cache.has(i)) && performance.now() - t0 < 25000){
+  while (T.state === 'loading' && (need = needOf()).some(i => !T.cache.has(i)) && performance.now() - t0 < 25000){
     need.forEach(ttsWant);
     const base = 55 + slot * need.filter(i => T.cache.has(i)).length;
     pf = Math.max(pf, base);
@@ -4581,7 +4657,7 @@ function ttsRetune(){
 let ttsClick = 0;
 rEls.text.addEventListener('click', e => {
   const idle = T.state === 'idle';
-  if (!idle && T.state !== 'playing' && T.state !== 'paused') return;
+  if (!idle && T.state !== 'playing' && T.state !== 'paused' && T.state !== 'loading') return;
   if (idle && (!ttsOk() || !T.units.length)) return;
   const sp = e.target.closest && e.target.closest('.ts');
   clearTimeout(ttsClick);
@@ -4592,6 +4668,7 @@ rEls.text.addEventListener('click', e => {
     const u = T.units.findIndex(x => x.s >= si);
     if (u < 0) return;
     if (T.state === 'idle') ttsStart(u);
+    else if (T.state === 'loading'){ T.u = u; S.lu = u; S.ln = T.units.length; ttsMark(T.units[u].s); }
     else ttsJump(u, true, false);
   }, 260);
 });
