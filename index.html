@@ -410,6 +410,7 @@ body.pdf-mode #rAaPop .tp-seg.pdfrow{display:grid}
 .ts.on{background:color-mix(in srgb,var(--accent) 22%,transparent);border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .ts{cursor:pointer;transition:background .12s;border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .ts:hover{background:color-mix(in srgb,var(--accent) 11%,transparent)}
+body.selecting .ts:not(.on):hover{background:transparent}
 .ts.on:hover{background:color-mix(in srgb,var(--accent) 22%,transparent)}
 .read-controls .dropdown{flex:0 0 168px;min-width:0}
 body.focus .focus-controls .dropdown{flex:0 0 168px;min-width:0}
@@ -4656,6 +4657,14 @@ function ttsRetune(){
   ttsJump(u, false, true);
 }
 
+(() => {
+  let down = false;
+  const sync = () => document.body.classList.toggle('selecting', down || !!String(window.getSelection()));
+  rEls.text.addEventListener('pointerdown', e => { if (e.button === 0){ down = true; sync(); } });
+  document.addEventListener('pointerup', () => { down = false; sync(); });
+  document.addEventListener('pointercancel', () => { down = false; sync(); });
+  document.addEventListener('selectionchange', sync);
+})();
 let ttsClick = 0;
 rEls.text.addEventListener('click', e => {
   const idle = T.state === 'idle';
