@@ -3555,7 +3555,7 @@ function pdfLocate(pg, chunk){
     const r = document.createRange();
     r.setStart(node, a); r.setEnd(node, Math.max(a, b));
     const q = r.getBoundingClientRect();
-    if (q.width > 0 && q.height > 0) rects.push({l:q.left - pr.left, t:q.top - pr.top, w:q.width, h:q.height});
+    if (q.width > 0 && q.height > 0) rects.push({l:(q.left - pr.left) / pr.width * 100, t:(q.top - pr.top) / pr.height * 100, w:q.width / pr.width * 100, h:q.height / pr.height * 100});
   }
   return rects.length ? rects : null;
 }
@@ -3565,7 +3565,7 @@ function pdfFlash(pg, rects){
   box.className = 'pdf-vh' + (reduceMotion() ? ' rm' : '');
   rects.forEach(r => {
     const i = document.createElement('i');
-    i.style.cssText = `left:${r.l - 2}px;top:${r.t - 1}px;width:${r.w + 4}px;height:${r.h + 2}px`;
+    i.style.cssText = `left:calc(${r.l}% - 2px);top:calc(${r.t}% - 1px);width:calc(${r.w}% + 4px);height:calc(${r.h}% + 2px)`;
     box.appendChild(i);
   });
   box.onanimationend = () => box.remove();
@@ -3586,7 +3586,7 @@ async function pdfJumpVoice(){
   let rects = null;
   try { rects = u ? pdfLocate(pg, u.t) : null; } catch { rects = null; }
   if (!rects){ pdfGoto(p, true); return; }
-  const y = pg.offsetTop + Math.min(...rects.map(r => r.t));
+  const y = pg.offsetTop + Math.min(...rects.map(r => r.t)) / 100 * pg.offsetHeight;
   const to = Math.max(0, y - pdfEl.clientHeight * 0.3);
   pdfFlash(pg, rects);
   pdfEl.scrollTo({top:to, behavior:reduceMotion() ? 'auto' : 'smooth'});
