@@ -3555,9 +3555,22 @@ function pdfLocate(pg, chunk){
     const r = document.createRange();
     r.setStart(node, a); r.setEnd(node, Math.max(a, b));
     const q = r.getBoundingClientRect();
-    if (q.width > 0 && q.height > 0) rects.push({l:(q.left - pr.left) / pr.width * 100, t:(q.top - pr.top) / pr.height * 100, w:q.width / pr.width * 100, h:q.height / pr.height * 100});
+    if (q.width > 0 && q.height > 0) rects.push({l:q.left - pr.left, t:q.top - pr.top, w:q.width, h:q.height});
   }
-  return rects.length ? rects : null;
+  const lines = [];
+  for (const r of rects){
+    const ln = lines.find(x => {
+      const ov = Math.min(x.t + x.h, r.t + r.h) - Math.max(x.t, r.t);
+      const gap = Math.max(x.l, r.l) - Math.min(x.l + x.w, r.l + r.w);
+      return ov > Math.min(x.h, r.h) * 0.5 && gap < Math.max(x.h, r.h) * 1.5;
+    });
+    if (!ln){ lines.push({...r}); continue; }
+    const l = Math.min(ln.l, r.l), t = Math.min(ln.t, r.t);
+    const rt = Math.max(ln.l + ln.w, r.l + r.w), bt = Math.max(ln.t + ln.h, r.t + r.h);
+    ln.l = l; ln.t = t; ln.w = rt - l; ln.h = bt - t;
+  }
+  const out = lines.map(r => ({l:r.l / pr.width * 100, t:r.t / pr.height * 100, w:r.w / pr.width * 100, h:r.h / pr.height * 100}));
+  return out.length ? out : null;
 }
 function pdfFlash(pg, rects){
   pdfEl.querySelectorAll('.pdf-vh').forEach(n => n.remove());
@@ -3570,6 +3583,19 @@ function pdfFlash(pg, rects){
   });
   box.onanimationend = () => box.remove();
   pg.appendChild(box);
+}
+function pdfFlashVoice(){
+  if (!inPdf() || !T.units.length) return;
+  const u = T.units[Math.min(T.u, T.units.length - 1)];
+  const pg = pdfPageEl(pdfVoicePage());
+  if (!u || !pg || !pg._done) return;
+  let rects = null;
+  try { rects = pdfLocate(pg, u.t); } catch { rects = null; }
+  if (!rects) return;
+  const q = pg.getBoundingClientRect(), v = pdfEl.getBoundingClientRect();
+  const y = q.top + Math.min(...rects.map(r => r.t)) / 100 * q.height;
+  if (y < v.top || y > v.bottom) return;
+  pdfFlash(pg, rects);
 }
 let pdfJumpTok = 0;
 async function pdfJumpVoice(){
@@ -3738,7 +3764,7 @@ const ttsSkip = d => {
   if (d > 0) t = T.units.findIndex(x => x.s > cur);
   else if (T.units.findIndex(x => x.s === cur) < T.u || (T.src && T.src.currentTime > 3 * T.src.playbackRate)) t = T.units.findIndex(x => x.s === cur);
   else { const ps = T.units.reduce((m, x) => x.s < cur ? x.s : m, -1); t = ps < 0 ? 0 : T.units.findIndex(x => x.s === ps); }
-  if (t >= 0) ttsJump(t, false, false);
+  if (t >= 0){ ttsJump(t, false, false); pdfFlashVoice(); }
 };
 $('#ttsBack').onclick = () => ttsSkip(-1);
 $('#ttsFwd').onclick = () => ttsSkip(1);
@@ -4681,6 +4707,7 @@ rEls.text.addEventListener('click', e => {
     if (T.state === 'idle') ttsStart(u);
     else if (T.state === 'loading'){ T.u = u; S.lu = u; S.ln = T.units.length; ttsMark(T.units[u].s); }
     else ttsJump(u, true, false);
+    pdfFlashVoice();
   }, 260);
 });
 const TRH = {t:0, down:false, swallow:false};
