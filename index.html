@@ -3204,7 +3204,7 @@ function pdfClose(){
   if (PV.io) PV.io.disconnect();
   PV.io = null;
   if (PV.doc) PV.doc.destroy();
-  PV.doc = null; PV.key = null; PV.n = 0; PV.keep = null; PV.pw = null; PV.pwDoc = null; PV.up = null;
+  PV.doc = null; PV.key = null; PV.n = 0; PV.keep = null; PV.pw = null; PV.pt = null; PV.pwDoc = null; PV.up = null;
   pdfEl.replaceChildren();
 }
 
@@ -3463,18 +3463,20 @@ function pdfPageOf(frac){
 
 function pdfVoiceActive(){ return T.state === 'playing' || T.state === 'paused'; }
 
-const pwNorm = t => t.toLowerCase().match(/[\p{L}\p{N}]{5,}/gu) || [];
+const pwNorm = t => t.normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]{5,}/gu) || [];
+const ptNorm = t => t.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 async function pdfWords(){
   const doc = PV.doc;
   if (!doc || PV.pwDoc === doc) return;
   PV.pwDoc = doc; PV.pw = null; PV.up = null;
-  let pages = [], total = 0;
+  let pages = [], total = 0, strs = [];
   try {
     for (let i = 1; i <= doc.numPages; i++){
       const tc = await (await doc.getPage(i)).getTextContent();
       if (PV.pwDoc !== doc) return;
-      const set = new Set(pwNorm(tc.items.map(x => x.str).join(' ')));
-      total += set.size; pages.push(set);
+      const txt = tc.items.map(x => x.str).join(' ');
+      const set = new Set(pwNorm(txt));
+      total += set.size; pages.push(set); strs.push(ptNorm(txt));
     }
   } catch { pages = []; }
   if (pages.length !== doc.numPages || total < doc.numPages * 8){
@@ -3486,6 +3488,7 @@ async function pdfWords(){
     }
   }
   if (PV.pwDoc !== doc) return;
+  PV.pt = pages && strs.length === doc.numPages && total >= doc.numPages * 8 ? strs : null;
   PV.pw = pages; PV.up = null;
   pdfProgress();
 }
@@ -3493,23 +3496,92 @@ function pdfUnitPages(){
   if (!PV.pw || !T.units.length) return null;
   const key = S.docVersion + ':' + T.units.length + ':' + T.uwTotal;
   if (PV.up && PV.upKey === key) return PV.up;
-  const pw = PV.pw, n = pw.length, up = new Array(T.units.length);
-  let cur = 0, miss = 0;
-  for (let u = 0; u < T.units.length; u++){
+  const pw = PV.pw, n = pw.length, N = T.units.length;
+  const df = new Map();
+  pw.forEach(st => st.forEach(t => df.set(t, (df.get(t) || 0) + 1)));
+  const W = Math.max(8, Math.ceil(n * 0.12));
+  const lo = new Array(N), hi = new Array(N);
+  const sc = new Array(N);
+  for (let u = 0; u < N; u++){
+    const ex = Math.min(n, Math.max(1, pdfPageOf(T.uwTotal ? T.uw[u] / T.uwTotal : 0)));
+    lo[u] = Math.max(0, ex - 1 - W); hi[u] = Math.min(n - 1, ex - 1 + W);
     const toks = pwNorm(T.units[u].t);
-    const ex = pdfPageOf(T.uwTotal ? T.uw[u] / T.uwTotal : 0);
+    const row = new Float32Array(hi[u] - lo[u] + 1);
     if (toks.length >= 2){
-      let best = -1, bs = 0;
-      const hi = Math.min(n, cur + 10 + miss);
-      for (let p = cur; p < hi; p++){
+      let tot = 0;
+      const w = toks.map(t => { const d = df.get(t); const x = d ? Math.log(1 + n / d) : 0; tot += x; return x; });
+      if (tot > 0) for (let p = lo[u]; p <= hi[u]; p++){
         let h = 0;
-        for (const t of toks) if (pw[p].has(t)) h++;
-        const sc = h / toks.length - Math.abs(p + 1 - ex) * 0.03;
-        if (sc > bs + 1e-9){ bs = sc; best = p; }
+        for (let k = 0; k < toks.length; k++) if (pw[p].has(toks[k])) h += w[k];
+        row[p - lo[u]] = h / tot - Math.abs(p + 1 - ex) * 0.01;
       }
-      if (best >= 0 && bs >= (best > cur + 1 ? 0.5 : 0.3)){ cur = best; miss = 0; } else miss++;
     }
-    up[u] = cur + 1;
+    sc[u] = row;
+  }
+  const pt = PV.pt && PV.pt.length === n ? PV.pt : null;
+  if (pt){
+    const find = (key, a, b) => {
+      let hit = -1, cnt = 0;
+      for (let p = a; p <= b; p++){
+        let i = pt[p].indexOf(key);
+        while (i >= 0){ if (++cnt > 1) return -2; hit = p; i = pt[p].indexOf(key, i + 1); }
+      }
+      return hit;
+    };
+    const bump = (u, p, v) => { if (p >= lo[u] && p <= hi[u]) sc[u][p - lo[u]] += v; };
+    let c = 0, miss = 0, wide = 0;
+    for (let u = 0; u < N; u++){
+      const t = ptNorm(T.units[u].t);
+      if (t.length < 16) continue;
+      const keys = [...new Set([48, 28, 18].map(k => t.slice(0, k)))].filter(k => k.length >= 16);
+      let a = -1;
+      for (const k of keys){
+        let r = find(k, Math.max(0, c - 1), Math.min(n - 1, c + 4));
+        if (r === -1 && miss >= 3 && miss % 4 === 3 && wide < 40){ wide++; r = find(k, 0, n - 1); }
+        if (r === -2) break;
+        if (r >= 0){ a = r; break; }
+      }
+      if (a >= 0){ bump(u, a, 2); c = a; miss = 0; wide = 0; continue; }
+      miss++;
+      if (t.length >= 40){
+        const r = find(t.slice(-28), Math.max(0, c - 1), Math.min(n - 1, c + 4));
+        if (r >= 0){ bump(u, r, 0.8); bump(u, r - 1, 0.6); }
+      }
+    }
+  }
+  const L = 0.5;
+  const back = new Array(N);
+  let prev = null, prevLo = 0, bestIdx = 0;
+  for (let u = 0; u < N; u++){
+    const cur = new Float32Array(hi[u] - lo[u] + 1);
+    const bk = new Int16Array(cur.length);
+    let bestVal = -1e9;
+    for (let p = lo[u]; p <= hi[u]; p++){
+      let base = 0, from = p;
+      if (prev){
+        let m = -1e9, mi = p;
+        const pl = prevLo, ph = prevLo + prev.length - 1;
+        for (let q = Math.max(pl, p - 6); q <= Math.min(ph, p); q++){
+          const v = prev[q - pl] - (q < p ? L : 0);
+          if (v > m){ m = v; mi = q; }
+        }
+        if (m > -1e8){ base = m; from = mi; } else { base = -L; from = Math.min(Math.max(p, pl), ph); }
+      }
+      cur[p - lo[u]] = base + sc[u][p - lo[u]];
+      bk[p - lo[u]] = from - (u ? lo[u - 1] : 0);
+      if (cur[p - lo[u]] > bestVal){ bestVal = cur[p - lo[u]]; bestIdx = p; }
+    }
+    back[u] = {bk, lo: lo[u]};
+    prev = cur; prevLo = lo[u];
+  }
+  const up = new Array(N);
+  let p = bestIdx;
+  for (let u = N - 1; u >= 0; u--){
+    up[u] = p + 1;
+    if (u > 0){
+      const b = back[u];
+      p = b.bk[p - b.lo] + lo[u - 1];
+    }
   }
   PV.up = up; PV.upKey = key;
   return up;
@@ -3528,12 +3600,13 @@ function pdfLocate(pg, chunk){
   let hay = '';
   const at = [];
   spans.forEach((sp, i) => {
-    const t = sp.firstChild.data.toLowerCase();
-    for (let k = 0; k < t.length; k++) if (re.test(t[k])){ hay += t[k]; at.push([i, k]); }
+    const t = sp.firstChild.data;
+    for (let k = 0; k < t.length; k++){
+      const nk = t[k].normalize('NFKC').toLowerCase();
+      for (const ch of nk) if (re.test(ch)){ hay += ch; at.push([i, k]); }
+    }
   });
-  let need = '';
-  const lc = chunk.toLowerCase();
-  for (let k = 0; k < lc.length; k++) if (re.test(lc[k])) need += lc[k];
+  const need = ptNorm(chunk);
   if (need.length < 12 || hay.length < 12) return null;
   let start = -1;
   for (const L of [need.length, 120, 60, 30, 20]){
@@ -3544,8 +3617,21 @@ function pdfLocate(pg, chunk){
     if (L < need.length && hay.indexOf(key, i + 1) >= 0) continue;
     start = i; break;
   }
+  let fixEnd = -1;
+  if (start < 0 && need.length >= 40){
+    const uniq = k => { const i = hay.indexOf(k); return i >= 0 && hay.indexOf(k, i + 1) < 0 ? i : -1; };
+    for (const off of [Math.floor(need.length / 2) - 12, need.length - 24]){
+      const i = uniq(need.slice(off, off + 24));
+      if (i >= 0){ start = Math.max(0, i - off); if (off === need.length - 24) fixEnd = i + 23; break; }
+    }
+  }
   if (start < 0) return null;
-  const end = Math.min(hay.length - 1, start + need.length - 1);
+  let end = fixEnd >= 0 ? fixEnd : Math.min(hay.length - 1, start + need.length - 1);
+  if (fixEnd < 0 && need.length >= 30){
+    const tail = need.slice(-20);
+    const j = hay.indexOf(tail, start + Math.floor(need.length * 0.5));
+    if (j >= 0 && j + 19 <= start + need.length * 1.4 + 40) end = j + 19;
+  }
   const rects = [];
   const pr = pg.getBoundingClientRect();
   for (let i = at[start][0]; i <= at[end][0]; i++){
@@ -3584,18 +3670,30 @@ function pdfFlash(pg, rects){
   box.onanimationend = () => box.remove();
   pg.appendChild(box);
 }
-function pdfFlashVoice(){
+async function pdfLocateNear(p, text, wait){
+  for (const q of [p, p - 1, p + 1]){
+    const el = q >= 1 && q <= PV.n ? pdfPageEl(q) : null;
+    if (!el) continue;
+    if (!el._done && wait && q !== p){
+      for (let k = 0; k < 30 && !el._done; k++) await new Promise(r => setTimeout(r, 50));
+    }
+    if (!el._done) continue;
+    let r = null;
+    try { r = pdfLocate(el, text); } catch { r = null; }
+    if (r) return {pg:el, rects:r};
+  }
+  return null;
+}
+async function pdfFlashVoice(){
   if (!inPdf() || !T.units.length) return;
   const u = T.units[Math.min(T.u, T.units.length - 1)];
-  const pg = pdfPageEl(pdfVoicePage());
-  if (!u || !pg || !pg._done) return;
-  let rects = null;
-  try { rects = pdfLocate(pg, u.t); } catch { rects = null; }
-  if (!rects) return;
-  const q = pg.getBoundingClientRect(), v = pdfEl.getBoundingClientRect();
-  const y = q.top + Math.min(...rects.map(r => r.t)) / 100 * q.height;
+  if (!u) return;
+  const hit = await pdfLocateNear(pdfVoicePage(), u.t, false);
+  if (!hit) return;
+  const q = hit.pg.getBoundingClientRect(), v = pdfEl.getBoundingClientRect();
+  const y = q.top + Math.min(...hit.rects.map(r => r.t)) / 100 * q.height;
   if (y < v.top || y > v.bottom) return;
-  pdfFlash(pg, rects);
+  pdfFlash(hit.pg, hit.rects);
 }
 let pdfJumpTok = 0;
 async function pdfJumpVoice(){
@@ -3606,15 +3704,16 @@ async function pdfJumpVoice(){
   if (!pg) return;
   if (!pg._done){
     pdfGoto(p, false);
-    for (let k = 0; k < 40 && !pg._done; k++) await new Promise(r => setTimeout(r, 50));
+    for (let k = 0; k < 120 && !pg._done; k++) await new Promise(r => setTimeout(r, 50));
     if (tok !== pdfJumpTok) return;
   }
-  let rects = null;
-  try { rects = u ? pdfLocate(pg, u.t) : null; } catch { rects = null; }
-  if (!rects){ pdfGoto(p, true); return; }
-  const y = pg.offsetTop + Math.min(...rects.map(r => r.t)) / 100 * pg.offsetHeight;
+  const hit = u ? await pdfLocateNear(p, u.t, true) : null;
+  if (tok !== pdfJumpTok) return;
+  if (!hit){ pdfGoto(p, true); return; }
+  const rects = hit.rects, tp = hit.pg;
+  const y = tp.offsetTop + Math.min(...rects.map(r => r.t)) / 100 * tp.offsetHeight;
   const to = Math.max(0, y - pdfEl.clientHeight * 0.3);
-  pdfFlash(pg, rects);
+  pdfFlash(tp, rects);
   pdfEl.scrollTo({top:to, behavior:reduceMotion() ? 'auto' : 'smooth'});
 }
 
