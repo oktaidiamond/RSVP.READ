@@ -4525,7 +4525,7 @@ window.addEventListener('resize', txSync);
 
 function ttsUi(){
   const b = tEls.btn;
-  btnSet(b, T.state === 'loading' ? (T.pct ? `Loading ${T.pct}%` : 'Loading…') : T.state === 'playing' ? `${ic('pause')}Pause` : T.state === 'paused' ? (T.ended ? `${ic('replay')}Replay` : `${ic('play')}Resume`) : `${TTS_ICON}Listen`);
+  btnSet(b, T.state === 'loading' ? (T.pct ? `Loading ${T.pct}%` : 'Loading…') : T.state === 'playing' && T.buf ? 'Loading…' : T.state === 'playing' ? `${ic('pause')}Pause` : T.state === 'paused' ? (T.ended ? `${ic('replay')}Replay` : `${ic('play')}Resume`) : `${TTS_ICON}Listen`);
   b.classList.toggle('on', T.state !== 'idle');
   document.body.classList.toggle('tts-active', T.state !== 'idle');
   pdfProgress();
@@ -4642,8 +4642,15 @@ function ttsPlay(i){
   ttsMark(T.units[i].s);
   ttsWant(i); ttsWant(i + 1); ttsWant(i + 2);
   const url = T.cache.get(i);
-  if (!url){ T.waiting = i; return; }
+  if (!url){
+    T.waiting = i;
+    clearTimeout(T.bufT);
+    T.bufT = setTimeout(() => { if (T.waiting === i && T.state === 'playing' && !T.buf){ T.buf = true; ttsUi(); } }, 300);
+    return;
+  }
   T.waiting = -1;
+  clearTimeout(T.bufT);
+  if (T.buf){ T.buf = false; ttsUi(); }
   const a = new Audio(url);
   a.preservesPitch = true;
   a.playbackRate = ttsRate();
@@ -4713,6 +4720,7 @@ function ttsStop(){
   T.ended = false;
   if (LKS.state === 'loading') lkSpeakStop();
   T.state = 'idle';
+  T.buf = false; clearTimeout(T.bufT);
   T.boost = false;
   $('#spBtn').classList.remove('boost');
   T.epoch++;
@@ -4768,7 +4776,7 @@ function ttsJump(u, resume, clear){
   T.worker.postMessage({type:'epoch', epoch:T.epoch});
   if (T.src){ T.src.onended = null; T.src.pause(); T.src = null; }
   if (clear){ T.cache.forEach(x => URL.revokeObjectURL(x)); T.cache.clear(); }
-  T.asked.clear(); T.waiting = -1;
+  T.asked.clear(); T.waiting = -1; T.buf = false; clearTimeout(T.bufT);
   if (resume && T.state === 'paused') T.state = 'playing';
   ttsUi();
   if (T.state === 'playing') ttsPlay(u);
@@ -4776,6 +4784,13 @@ function ttsJump(u, resume, clear){
 }
 
 function ttsRetune(){
+  if (T.state === 'loading'){
+    T.epoch++;
+    if (T.worker) T.worker.postMessage({type:'epoch', epoch:T.epoch});
+    T.cache.forEach(x => URL.revokeObjectURL(x)); T.cache.clear();
+    T.asked.clear();
+    return;
+  }
   const s = T.units[T.u] && T.units[T.u].s;
   let u = T.u;
   while (u > 0 && T.units[u - 1].s === s) u--;
