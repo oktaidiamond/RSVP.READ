@@ -22,6 +22,7 @@ body[data-accent=mono]{--accent:#e8e8f0;--accent2:#8a8a96;--on-accent:#0d0d0f}
 body[data-accent=phthalo]{--accent:#1f6fa5;--accent2:#3b8fc4}
 body[data-accent=viridian]{--accent:#2b8a6e;--accent2:#46a98a}
 body[data-accent=blush]{--accent:#ffc2df;--accent2:#ff9ac8;--on-accent:#2b0f1d}
+body.light-mode:not([data-accent]){--accent:#e02f2f;--accent2:#ec7a32}
 body.light-mode[data-accent=mono]{--accent:#1a1a22;--accent2:#6c6c78;--on-accent:#f2f0eb}
 body.light-mode[data-accent=phthalo]{--accent:#0b4f7e;--accent2:#2a76ad}
 body.light-mode[data-accent=viridian]{--accent:#17664f;--accent2:#2a8a6e}
@@ -51,7 +52,7 @@ button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer;border
 button:disabled{opacity:.45;cursor:default}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 14px;border-radius:var(--radius);background:var(--surface2);border:1px solid var(--border);font-weight:500;transition:transform .12s,background .15s,border-color .15s,color .15s}
 .btn:hover:not(:disabled){border-color:var(--muted)}
-.btn:active:not(:disabled),.icon-btn:active,.tab:active,.card:active{transform:scale(.96)}
+.btn:active:not(:disabled),.btn.kp:not(:disabled),.icon-btn:active,.icon-btn.kp,.tab:active,.card:active{transform:scale(.96)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .btn.primary{transition:transform .12s,filter .18s,box-shadow .18s}
 .btn.primary:hover:not(:disabled){border-color:var(--accent);filter:brightness(1.07);box-shadow:0 3px 12px color-mix(in srgb,var(--accent) 20%,transparent)}
@@ -273,6 +274,7 @@ body.focus .ticker{display:block;position:fixed;left:50%;top:calc(100% - 104px);
 body.focus.ticker-on .ticker{opacity:1;visibility:visible;transform:translate(-50%,-50%)}
 .ticker-track{position:relative;font-size:16px;line-height:1.9;color:color-mix(in srgb,var(--muted) 60%,transparent);transition:transform .35s ease;will-change:transform}
 .ticker-track p{margin:0 0 .9em}
+.text-body p{content-visibility:auto;contain-intrinsic-size:auto 6em}
 .ticker.snap .ticker-track{transition:none}
 .ticker-track span.cur{color:var(--accent)}
 #scanBox{display:none;flex-direction:column;gap:8px}
@@ -299,6 +301,7 @@ body.read-mode .reading{display:block;position:fixed;inset:0;z-index:40;backgrou
 .read-col,.read-dock-inner{max-width:min(1100px,72ch);margin:0 auto;font-family:var(--word-font),monospace;font-size:var(--read-size)}
 .read-col{overflow-wrap:anywhere;padding:18vh 24px 42vh;line-height:1.8;color:var(--text)}
 .read-col p{margin:0 0 1.15em}
+.read-col>*{content-visibility:auto;contain-intrinsic-size:auto 9em}
 .read-col .r-ch{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:2.8em;line-height:1.05;letter-spacing:.02em;margin:2.4em 0 .45em}
 .read-col .r-sec{font-family:'DM Sans',sans-serif;font-weight:600;font-size:1.2em;line-height:1.35;margin:1.9em 0 .7em}
 .read-col .r-sub{font-family:'DM Mono',monospace;font-size:.72em;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 2em}
@@ -476,6 +479,9 @@ textarea,input{caret-color:var(--accent)}
 ::placeholder{color:var(--muted);opacity:1}
 *{-webkit-tap-highlight-color:transparent}
 textarea,input,.read-col,.text-body,.lk-body,.lk-word,.pdf-tl,.pdf-tl span{-webkit-user-select:text;user-select:text}
+body[data-selz=pdf] .read-col,body[data-selz=pdf] .read-col *,body[data-selz=tx] .pdf-tl,body[data-selz=tx] .pdf-tl span{-webkit-user-select:none;user-select:none}
+.pdf-tl .eoc{display:block;position:absolute;left:0;right:0;top:100%;bottom:0;z-index:-1;cursor:default;-webkit-user-select:none;user-select:none}
+.pdf-tl.active .eoc{top:0}
 .ic{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .btn.sm .ic,.btn.ai .ic{width:14px;height:14px}
 .full{display:inline-flex;align-items:center;gap:6px}
@@ -909,22 +915,38 @@ function exitEdit(){
   $('#copyBtn').hidden = false;
 }
 function buildTextViews(){
-  let k = 0, html = '';
-  for (const p of S.paras){
-    html += '<p>';
-    for (const w of p){
-      const e = esc(w);
-      html += `<span>${e}</span>${/[—–]$/.test(w) ? '' : ' '}`;
-      k++;
-    }
-    html += '</p>';
-  }
-  els.textBody.innerHTML = html;
-  els.tickerTrack.innerHTML = html;
-  S.textSpans = [...els.textBody.querySelectorAll('span')];
-  S.tickerSpans = [...els.tickerTrack.querySelectorAll('span')];
+  S.tvVer = (S.tvVer || 0) + 1;
+  S.tvHtml = null;
+  S.textSpans = []; S.tickerSpans = [];
+  els.textBody.innerHTML = ''; els.tickerTrack.innerHTML = '';
   els.textCount.textContent = `${fmtNum(S.words.length)} words`;
   exitEdit();
+  ensureViews();
+}
+function viewHtml(){
+  if (S.tvHtml != null) return S.tvHtml;
+  const out = [];
+  for (const p of S.paras){
+    out.push('<p>');
+    for (const w of p) out.push(`<span>${esc(w)}</span>${/[—–]$/.test(w) ? '' : ' '}`);
+    out.push('</p>');
+  }
+  return S.tvHtml = out.join('');
+}
+function ensureViews(){
+  const v = S.tvVer;
+  if (S.tbV !== v && $('[data-panel="text"]').classList.contains('active')){
+    els.textBody.innerHTML = viewHtml();
+    S.textSpans = [...els.textBody.querySelectorAll('span')];
+    S.tbV = v;
+    S.textSpans[S.prevIdx]?.classList.add('cur');
+  }
+  if (S.tkV !== v && S.ticker && S.focus){
+    els.tickerTrack.innerHTML = viewHtml();
+    S.tickerSpans = [...els.tickerTrack.querySelectorAll('span')];
+    S.tkV = v;
+    S.tickerSpans[S.prevIdx]?.classList.add('cur');
+  }
 }
 
 function showWord(i){
@@ -1185,7 +1207,7 @@ new ResizeObserver(() => recenterTicker()).observe(els.ticker);
 document.fonts.ready.then(align);
 
 const THEME_KEY = 'rsvp-theme';
-const ACCENTS = [['red','Red','#ff3b3b','#ff3b3b'],['mono','Monochrome','#e8e8f0','#1a1a22'],['phthalo','Phthalo','#1f6fa5','#0b4f7e'],['viridian','Viridian','#2b8a6e','#17664f'],['blush','Blush','#ffc2df','#c93b81']];
+const ACCENTS = [['red','Red','#ff3b3b','#e02f2f'],['mono','Monochrome','#e8e8f0','#1a1a22'],['phthalo','Phthalo','#1f6fa5','#0b4f7e'],['viridian','Viridian','#2b8a6e','#17664f'],['blush','Blush','#ffc2df','#c93b81']];
 const themeSave = () => { try { localStorage.setItem(THEME_KEY, JSON.stringify({light:document.body.classList.contains('light-mode'), accent:document.body.dataset.accent || 'red'})); } catch {} };
 const themePop = document.createElement('div');
 themePop.className = 'theme-pop';
@@ -1323,6 +1345,7 @@ function placeTicker(){
   els.ticker.style.height = Math.max(60, Math.min(152, gap - 16)) + 'px';
 }
 function recenterTicker(snap){
+  ensureViews();
   placeTicker();
   const sp = S.tickerSpans[S.idx];
   if (!S.ticker || !sp) return;
@@ -1396,7 +1419,7 @@ $$('.tab').forEach(t => t.onclick = () => {
   $$('.panel').forEach(p => p.classList.toggle('active', p.dataset.panel === t.dataset.tab));
   els.tabBody.scrollTop = 0;
   if (t.dataset.tab === 'recent') renderRecent();
-  if (t.dataset.tab === 'text' && S.textSpans[S.idx]) keepInView(S.textSpans[S.idx]);
+  if (t.dataset.tab === 'text'){ ensureViews(); if (S.textSpans[S.idx]) keepInView(S.textSpans[S.idx]); }
 });
 function openTab(name){ $(`.tab[data-tab="${name}"]`).click(); }
 
@@ -2883,14 +2906,15 @@ function isTitleCase(t){
 }
 
 function reflow(ts){
-  let out = '';
+  const out = [];
+  let tail = '';
   for (const t of ts){
-    if (!out){ out = t; continue; }
-    if (/\p{L}-$/u.test(out) && /^\p{Ll}/u.test(t)) out = out.slice(0, -1) + t;
-    else if (/[—–]$/.test(out)) out += t;
-    else out += ' ' + t;
+    if (!out.length){ out.push(t); tail = t.slice(-2); continue; }
+    if (/\p{L}-$/u.test(tail) && /^\p{Ll}/u.test(t)){ out[out.length - 1] = out[out.length - 1].slice(0, -1); out.push(t); tail = (tail.slice(0, -1) + t).slice(-2); }
+    else if (/[—–]$/.test(tail)){ out.push(t); tail = (tail + t).slice(-2); }
+    else { out.push(' ', t); tail = (tail + ' ' + t).slice(-2); }
   }
-  return out.replace(/\s+/g, ' ').trim();
+  return out.join('').replace(/\s+/g, ' ').trim();
 }
 
 function prepTextLines(text){
@@ -3092,7 +3116,8 @@ function txBarUpdate(){
 })();
 function readEta(){
   if (inPdf() || !R.pctText) return;
-  rEls.pct.textContent = (pdfVoiceActive() && ttsEta() ? ttsEta() + ' · ' : '') + R.pctText;
+  const tx = (pdfVoiceActive() && ttsEta() ? ttsEta() + ' · ' : '') + R.pctText;
+  if (rEls.pct.textContent !== tx) rEls.pct.textContent = tx;
 }
 function updateReadProgress(){
   txBarUpdate();
@@ -3102,9 +3127,6 @@ function updateReadProgress(){
   const first = R.blockEls[0], last = R.blockEls[R.blockEls.length - 1];
   const fits = !first || last.offsetTop + last.offsetHeight - first.offsetTop <= sc.clientHeight * 0.5;
   const pct = fits || max <= 0 ? 1 : Math.min(1, sc.scrollTop / max);
-  rEls.fill.style.width = $('#readKnob').style.left = (pct * 100) + '%';
-  R.pctText = Math.round(pct * 100) + '%';
-  readEta();
   const line = sc.scrollTop + sc.clientHeight * (pct >= 0.995 ? 0.75 : 0.3);
   let idx = -1;
   for (let i = 0; i < R.track.length; i++){
@@ -3114,6 +3136,10 @@ function updateReadProgress(){
   for (let i = 0; i < R.heads.length; i++){
     if (R.heads[i].el.offsetTop <= line) sub = i; else break;
   }
+  const pw = (pct * 100) + '%';
+  if (rEls.fill.style.width !== pw) rEls.fill.style.width = $('#readKnob').style.left = pw;
+  R.pctText = Math.round(pct * 100) + '%';
+  readEta();
   if (idx === R.cur && sub === R.sub) return;
   R.cur = idx; R.sub = sub;
   rEls.chapter.textContent = idx >= 0 ? R.track[idx].label : S.title;
@@ -3390,6 +3416,7 @@ async function pdfRender(div){
         tl.style.setProperty('--scale-factor', 1);
         const tc = await page.getTextContent();
         await pdfjsLib.renderTextLayer({textContentSource:tc, container:tl, viewport:base, textDivs:[]}).promise;
+        const eoc = document.createElement('div'); eoc.className = 'eoc'; tl.appendChild(eoc);
       } catch { tl = null; }
     }
     if (div._tok === tok){
@@ -3921,6 +3948,7 @@ function scrollReadToWord(idx){
   if (last.offsetTop + last.offsetHeight - first.offsetTop <= sc.clientHeight * 0.5){ sc.scrollTop = 0; R.enterTop = 0; return; }
   const w = (S.done ? S.words.length : idx) / Math.max(1, S.words.length) * R.wtotal;
   const b = readBlockAt(w), el = R.blockEls[b];
+  el.style.contentVisibility = 'visible';
   const frac = (w - R.starts[b]) / Math.max(1, R.starts[b + 1] - R.starts[b]);
   sc.scrollTop = Math.max(0, el.offsetTop + frac * el.offsetHeight - sc.clientHeight * 0.3);
   R.enterTop = sc.scrollTop;
@@ -4520,7 +4548,8 @@ txSyncEl.querySelector('button').onclick = () => {
   sc.scrollTo({top:sc.scrollTop + top - vh * (split ? 0.35 : 0.25), behavior:reduceMotion() ? 'auto' : 'smooth'});
 };
 new MutationObserver(txSync).observe(document.body, {attributes:true, attributeFilter:['class']});
-rEls.scroll.addEventListener('scroll', () => requestAnimationFrame(txSync));
+let txSyncRaf = 0;
+rEls.scroll.addEventListener('scroll', () => { if (!txSyncRaf) txSyncRaf = requestAnimationFrame(() => { txSyncRaf = 0; txSync(); }); });
 window.addEventListener('resize', txSync);
 
 function ttsUi(){
@@ -4804,6 +4833,77 @@ function ttsRetune(){
   document.addEventListener('pointerup', () => { down = false; sync(); });
   document.addEventListener('pointercancel', () => { down = false; sync(); });
   document.addEventListener('selectionchange', sync);
+})();
+(() => {
+  const end = () => pdfEl.querySelectorAll('.pdf-tl.active').forEach(t => t.classList.remove('active'));
+  document.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    const t = e.target;
+    const tl = t.closest && t.closest('.pdf-tl');
+    document.body.dataset.selz = pdfEl.contains(t) ? 'pdf' : rEls.scroll.contains(t) ? 'tx' : '';
+    if (tl) tl.classList.add('active');
+  }, true);
+  document.addEventListener('pointerup', end);
+  document.addEventListener('pointercancel', end);
+  document.addEventListener('keydown', e => {
+    if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'a' || e.shiftKey || e.altKey) return;
+    const a = document.activeElement;
+    if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT' || a.isContentEditable)) return;
+    e.preventDefault();
+    if (!S.reading) return;
+    const z = document.body.dataset.selz;
+    const tgt = z === 'pdf' && inPdf() ? null : rEls.text;
+    if (!tgt) return;
+    const r = document.createRange(); r.selectNodeContents(tgt);
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  });
+})();
+(() => {
+  const held = new Map();
+  const pick = e => {
+    const k = e.key;
+    if (S.reading){
+      if (k === ' ') return 'ttsBtn';
+      if (k === 'ArrowLeft' && pdfVoiceActive()) return 'ttsBack';
+      if (k === 'ArrowRight' && pdfVoiceActive()) return 'ttsFwd';
+      if (k === 't' || k === 'T') return inPdf() ? 'pdfTx' : 'tocBtn';
+      if (k === '+' || k === '=') return 'rSizeUp';
+      if (k === '-' || k === '_') return 'rSizeDown';
+      return '';
+    }
+    if (k === ' ') return 'playBtn';
+    if (k === 'ArrowLeft') return e.shiftKey ? 'back10' : 'back1';
+    if (k === 'ArrowRight') return e.shiftKey ? 'fwd10' : 'fwd1';
+    if (S.focus){
+      if (k === 'ArrowUp') return 'fWpmUp';
+      if (k === 'ArrowDown') return 'fWpmDown';
+      if (k === '+' || k === '=') return 'fSizeUp';
+      if (k === '-' || k === '_') return 'fSizeDown';
+      if (k === 't' || k === 'T') return 'tickerBtn';
+      return '';
+    }
+    if (k === '+' || k === '=') return 'sizeUp';
+    if (k === '-' || k === '_') return 'sizeDown';
+    return '';
+  };
+  const release = code => {
+    const h = held.get(code);
+    if (!h) return;
+    held.delete(code);
+    setTimeout(() => h.b.classList.remove('kp'), Math.max(0, 110 - (performance.now() - h.t)));
+  };
+  document.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || held.has(e.code)) return;
+    const t = e.target;
+    if (t.closest && t.closest('input:not([type=range]),textarea,select,[contenteditable="true"]')) return;
+    const id = pick(e);
+    const b = id && document.getElementById(id);
+    if (!b || b.disabled || !b.getClientRects().length) return;
+    b.classList.add('kp');
+    held.set(e.code, {b, t:performance.now()});
+  }, true);
+  document.addEventListener('keyup', e => release(e.code), true);
+  window.addEventListener('blur', () => [...held.keys()].forEach(release));
 })();
 let ttsClick = 0;
 rEls.text.addEventListener('click', e => {
