@@ -3856,11 +3856,13 @@ function pfView(){
 }
 function pfSide(hit){
   if (!hit || !hit.pg.isConnected) return null;
-  const b = pfBox(hit), v = pfView();
-  if (b.t < v.y) return 'up';
-  if (b.b > v.y + v.h) return 'down';
-  if (b.l < v.x) return 'left';
-  if (b.r > v.x + v.w) return 'right';
+  const f = hit.rects.reduce((a, r) => r.t < a.t - 0.2 || (Math.abs(r.t - a.t) <= 0.2 && r.l < a.l) ? r : a);
+  const b = pfBox({pg:hit.pg, rects:[f]}), v = pfView(), k = 6;
+  const w = Math.min(b.r - b.l, 60);
+  if (b.t < v.y - k) return 'up';
+  if (b.b > v.y + v.h + k) return 'down';
+  if (b.l + w < v.x) return 'left';
+  if (b.l > v.x + v.w - 20) return 'right';
   return '';
 }
 function pfPlace(hit, jump){
