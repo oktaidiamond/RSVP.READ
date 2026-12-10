@@ -35,6 +35,12 @@ body.light-mode[data-accent=blush]{--accent:#c93b81;--accent2:#e0629f;--on-accen
 .theme-pop .tp-seg button:hover{border-color:var(--muted)}
 .theme-pop .tp-seg button.sel{border-color:var(--accent);color:var(--accent)}
 .theme-pop .tp-seg svg{width:14px;height:14px}
+.theme-pop .seg2{position:relative;display:grid;grid-template-columns:1fr 1fr;height:34px;padding:2px;border-radius:9px;background:var(--surface2);border:1px solid var(--border);margin-bottom:14px}
+.theme-pop .seg2 button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:7px;font-size:13px;color:var(--muted);transition:color .2s}
+.theme-pop .seg2 button:hover{color:var(--text)}
+.theme-pop .seg2[data-on="0"] button:nth-of-type(1),.theme-pop .seg2[data-on="1"] button:nth-of-type(2){color:var(--text)}
+.theme-pop .seg2[data-on="1"] .seg-pill{transform:translateX(100%)}
+.theme-pop .seg2 svg{width:14px;height:14px}
 .theme-pop .tp-dots{display:flex;gap:10px;padding:0 2px 2px}
 .theme-pop .tp-dots button{width:26px;height:26px;border-radius:50%;border:2px solid transparent;background:var(--c);box-shadow:inset 0 0 0 1px rgba(128,128,128,.35);padding:0;position:relative}
 .theme-pop .tp-dots button.sel{border-color:var(--surface2);box-shadow:0 0 0 2px var(--c)}
@@ -413,6 +419,7 @@ body.pdf-inv .pdf-page canvas{filter:invert(1) hue-rotate(180deg)}
 #rAaPop .pdfrow{display:none}
 body.pdf-mode #rAaPop .pdfrow{display:block}
 body.pdf-mode #rAaPop .tp-seg.pdfrow{display:grid}
+body.pdf-mode #rAaPop .seg2.pdfrow{display:grid}
 .recent-thumb{width:34px;height:46px;object-fit:cover;object-position:top;border-radius:4px;border:1px solid var(--border);background:#fff;flex:none}
 .ts.on{background:color-mix(in srgb,var(--accent) 22%,transparent);border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .ts{cursor:pointer;transition:background .12s;border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
@@ -771,7 +778,7 @@ try{const t=JSON.parse(localStorage.getItem('rsvp-theme')||'{}');if(t.light)docu
           <div class="dd-list"></div>
         </div>
   <div class="tp-label tp-gap pdfrow">Page colors</div>
-  <div class="tp-seg pdfrow" id="pdfInvSeg"><button data-i="0">Original</button><button data-i="1">Inverted</button></div>
+  <div class="seg2 pdfrow" id="pdfInvSeg" data-on="0"><i class="seg-pill"></i><button data-i="0">Original</button><button data-i="1">Inverted</button></div>
   <div class="tp-label tp-gap pdfrow">Follow voice</div>
   <div class="tp-seg pdfrow" id="pdfFollowSeg"><button data-f="hl">Highlight</button><button data-f="sc">Scroll</button></div>
 </div>
@@ -1219,12 +1226,12 @@ const themeSave = () => { try { localStorage.setItem(THEME_KEY, JSON.stringify({
 const themePop = document.createElement('div');
 themePop.className = 'theme-pop';
 themePop.hidden = true;
-themePop.innerHTML = `<div class="tp-label">Theme</div><div class="tp-seg"><button data-m="dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>Dark</button><button data-m="light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Light</button></div><div class="tp-label">Accent</div><div class="tp-dots">${ACCENTS.map(a => `<button data-a="${a[0]}" title="${a[1]}" aria-label="${a[1]}"></button>`).join('')}</div>`;
+themePop.innerHTML = `<div class="tp-label">Theme</div><div class="seg2" data-on="0"><i class="seg-pill"></i><button data-m="dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>Dark</button><button data-m="light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Light</button></div><div class="tp-label">Accent</div><div class="tp-dots">${ACCENTS.map(a => `<button data-a="${a[0]}" title="${a[1]}" aria-label="${a[1]}"></button>`).join('')}</div>`;
 document.body.appendChild(themePop);
 function themeSync(){
   const light = document.body.classList.contains('light-mode');
   const acc = document.body.dataset.accent || 'red';
-  themePop.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('sel', (b.dataset.m === 'light') === light));
+  themePop.querySelector('.seg2').dataset.on = light ? '1' : '0';
   themePop.querySelectorAll('[data-a]').forEach(b => {
     const a = ACCENTS.find(x => x[0] === b.dataset.a);
     b.style.setProperty('--c', light ? a[3] : a[2]);
@@ -1263,10 +1270,11 @@ document.addEventListener('keydown', e => {
 $('#rAaBtn').onclick = () => popOpen($('#rAaBtn'), $('#rAaPop'));
 function pdfInvSet(on){
   document.body.classList.toggle('pdf-inv', on);
-  $$('#pdfInvSeg button').forEach(b => b.classList.toggle('sel', (b.dataset.i === '1') === on));
+  $('#pdfInvSeg').dataset.on = on ? '1' : '0';
 }
-$$('#pdfInvSeg button').forEach(b => { b.onclick = () => {
+$$('#pdfInvSeg button').forEach(b => b.onclick = () => {
   const on = b.dataset.i === '1';
+  if (on === document.body.classList.contains('pdf-inv')) return;
   pdfInvSet(on);
   if (!S.pdf) return;
   const all = readRecent(), e = all.find(x => x.text === S.text);
@@ -1274,7 +1282,7 @@ $$('#pdfInvSeg button').forEach(b => { b.onclick = () => {
   e.inv = on ? 1 : 0;
   writeRecent(all);
   if ($('[data-panel="recent"]').classList.contains('active')) renderRecent();
-}; });
+});
 pdfInvSet(false);
 $('#fAaBtn').onclick = () => popOpen($('#fAaBtn'), $('#fAaPop'));
 const SPH = {t:0, swallow:false};
