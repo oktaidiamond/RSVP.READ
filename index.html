@@ -875,7 +875,8 @@ function fmtTime(ms){
 const fmtNum = n => n.toLocaleString();
 const base = () => 60000 / S.wpm;
 
-function loadText(text, {title, cleaned=false, lines=null, pdf=null, pdfKey=null, thumb=null, pos=0, view='', keep=false, lu=null, ln=null} = {}){
+function loadText(text, {title, cleaned=false, lines=null, pdf=null, pdfKey=null, thumb=null, pos=0, view='', keep=false, lu=null, ln=null, pa=null, zoom=1} = {}){
+  S.pa = pa || null; S.pz = zoom || 1;
   const paras = tokenize(text);
   const words = paras.flat();
   if (!words.length) return false;
@@ -1109,12 +1110,23 @@ function updatePlayUI(){
   els.playBtn.dataset.tip = S.playing ? 'Pause' : S.done ? 'Replay' : 'Play';
 }
 
+const PREF_KEY = 'rsvp-prefs';
+const PREFS = (() => { try { return JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch { return {}; } })();
+let prefReady = false, prefT = 0;
+function prefSave(){
+  if (!prefReady) return;
+  clearTimeout(prefT);
+  prefT = setTimeout(() => {
+    try { localStorage.setItem(PREF_KEY, JSON.stringify({wpm:S.wpm, size:S.size, rsize:S.rsize, font:S.font, ticker:!!S.ticker, speed:T.speed, vol:T.vol, voice:T.voice})); } catch {}
+  }, 200);
+}
 function setWpm(v){
   S.wpm = Math.max(50, Math.min(1200, Math.round(v)));
   els.wpmNum.textContent = S.wpm;
   els.wpmRange.value = S.wpm;
   els.fWpm.textContent = `${S.wpm} WPM`;
   updateProgress();
+  prefSave();
 }
 
 function setReadSize(v){
@@ -1123,6 +1135,7 @@ function setReadSize(v){
     document.documentElement.style.setProperty('--read-size', S.rsize + 'px');
     $('#rSize').textContent = S.rsize + 'px';
   });
+  prefSave();
 }
 
 function setSize(v){
@@ -1133,6 +1146,7 @@ function setSize(v){
   });
   align();
   recenterTicker();
+  prefSave();
 }
 
 function setFont(f){
@@ -1144,6 +1158,7 @@ function setFont(f){
   });
   align();
   document.fonts.load(`500 ${S.size}px '${f}'`).then(() => { keepReadAnchor(() => {}); align(); }).catch(()=>{});
+  prefSave();
 }
 
 $$('.font-dd').forEach(dd => {
@@ -1352,6 +1367,7 @@ function setTicker(on){
   uiCenter();
   $('#tickerBtn').classList.toggle('on', on);
   if (on) recenterTicker(true);
+  prefSave();
 }
 function placeTicker(){
   if (!S.focus) return;
@@ -1384,19 +1400,32 @@ document.addEventListener('fullscreenchange', () => {
 $('#fsBtn').onclick = toggleFs;
 $('#fsFocus').onclick = toggleFs;
 
+function pdfAnchor(){
+  if (!PV.doc || !PV.n) return null;
+  const p = pdfPageAt(pdfEl.scrollTop + 1), el = pdfPageEl(p);
+  if (!el || !el.offsetHeight) return null;
+  return {p, f:+Math.max(0, (pdfEl.scrollTop - el.offsetTop) / el.offsetHeight).toFixed(4), x:+(pdfEl.scrollWidth > pdfEl.clientWidth ? pdfEl.scrollLeft / pdfEl.scrollWidth : 0).toFixed(4)};
+}
 function savePos(){
   if (!S.text || !S.words.length) return;
   const list = readRecent();
   const e = list.find(x => x.text === S.text);
   if (!e) return;
-  const idx = S.reading ? Math.min(S.words.length - 1, readWordIdx()) : S.idx;
+  const inP = S.reading ? inPdf() : S.pdfView;
+  const idx = S.reading && !inPdf() ? Math.min(S.words.length - 1, readWordIdx()) : S.idx;
   const pos = S.done ? 0 : +(idx / S.words.length).toFixed(4);
-  const view = S.pdfView ? 'pdf' : '';
+  const view = inP ? 'pdf' : '';
   const lu = S.lu != null && S.ln != null ? S.lu : null;
-  if (e.pos === pos && (e.view || '') === view && (e.lu == null ? null : e.lu) === lu) return;
+  const pa = S.reading && inPdf() ? pdfAnchor() : (S.pa || e.pa || null);
+  const zoom = PV.doc && S.pdf && PV.key === S.pdf.key ? +PV.zoom.toFixed(3) : (e.zoom || 1);
+  S.pz = zoom;
+  const same = (a, b) => JSON.stringify(a || null) === JSON.stringify(b || null);
+  if (e.pos === pos && (e.view || '') === view && (e.lu == null ? null : e.lu) === lu && same(e.pa, pa) && (e.zoom || 1) === zoom) return;
+  if (zoom !== 1) e.zoom = zoom; else delete e.zoom;
   e.pos = pos;
   if (view) e.view = view; else delete e.view;
   if (lu != null){ e.lu = lu; e.ln = S.ln; } else { delete e.lu; delete e.ln; }
+  if (pa) e.pa = pa; else delete e.pa;
   writeRecent(list);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) savePos(); });
@@ -2719,7 +2748,7 @@ async function runClean(e){
   renderRecent();
 }
 function editEntry(en){
-  if (S.text !== en.text) loadText(en.text, {title:en.title, cleaned:en.cleaned, lines:en.lines || null, pdfKey:en.pdf, thumb:en.thumb, pos:en.pos || 0, view:en.view, keep:true, lu:en.lu, ln:en.ln});
+  if (S.text !== en.text) loadText(en.text, {title:en.title, cleaned:en.cleaned, lines:en.lines || null, pdfKey:en.pdf, thumb:en.thumb, pos:en.pos || 0, view:en.view, keep:true, lu:en.lu, ln:en.ln, pa:en.pa, zoom:en.zoom});
   openTab('text');
   $('#editBtn').click();
 }
@@ -2802,7 +2831,7 @@ function renderRecent(){
     row.innerHTML = `${e.thumb ? `<img class="recent-thumb${e.inv ? ' inv' : ''}" alt="" src="${e.thumb}">` : ''}<div class="recent-main"><h4>${esc(e.title)}</h4><div class="meta"><span class="mono">${fmtNum(e.words)} words</span><span class="sep">·</span><span>${ago(e.ts)}</span>${e.cleaned ? '<span class="badge">AI cleaned</span>' : ''}</div></div><button class="recent-more" title="More">${DOTS}</button>`;
     row.onclick = () => {
       holdRecent = true;
-      try { loadText(e.text, {title:e.title, cleaned:e.cleaned, lines:e.lines || null, pdfKey:e.pdf, thumb:e.thumb, pos:e.pos || 0, view:e.view, keep:true, lu:e.lu, ln:e.ln}); }
+      try { loadText(e.text, {title:e.title, cleaned:e.cleaned, lines:e.lines || null, pdfKey:e.pdf, thumb:e.thumb, pos:e.pos || 0, view:e.view, keep:true, lu:e.lu, ln:e.ln, pa:e.pa, zoom:e.zoom}); }
       finally { holdRecent = false; }
       $$('.recent-item').forEach(r => r.classList.toggle('current', r === row));
       clearTimeout(recentTimer);
@@ -3485,6 +3514,7 @@ async function pdfOpen(){
   const first = await doc.getPage(1);
   const v = first.getViewport({scale:1});
   PV.doc = doc; PV.key = S.pdf.key; PV.n = doc.numPages; PV.ratio = v.height / v.width;
+  PV.zoom = Math.max(0.5, Math.min(3, S.pz || 1));
   PV.cum = pdfPageWeights();
   const w = pdfWidth();
   const frag = document.createDocumentFragment();
@@ -4027,6 +4057,11 @@ async function setPdfMode(on){
   $('#pdfTx').hidden = false;
   $('#rSize').textContent = Math.round(PV.zoom * 100) + '%';
   if (pdfVoiceActive() && PV.keep != null){ pdfEl.scrollTop = PV.keep; pdfProgress(); }
+  else if (S.pa && S.pa.p >= 1 && S.pa.p <= PV.n){
+    const a = S.pa; S.pa = null;
+    pdfGoto(a.p, false);
+    requestAnimationFrame(() => { const el = pdfPageEl(a.p); if (el){ pdfEl.scrollTop = el.offsetTop + a.f * el.offsetHeight; pdfEl.scrollLeft = (a.x || 0) * pdfEl.scrollWidth; pdfProgress(); } });
+  }
   else pdfGoto(pdfVoiceActive() ? pdfVoicePage() : pdfPageOf(at));
   pdfEl.focus({preventScroll:true});
   requestAnimationFrame(pdfProgress);
@@ -4185,6 +4220,7 @@ function exitReading(keepFs){
   seek(readWordIdx());
   ttsStop();
   S.pdfView = inPdf();
+  if (S.pdfView) S.pa = pdfAnchor();
   S.reading = false;
   savePos();
   setPdfMode(false);
@@ -5192,35 +5228,40 @@ function ttsDropdown(dd, items, get, set){
   document.addEventListener('click', e => { if (!dd.contains(e.target)) dd.classList.remove('open'); });
   sync();
 }
+if (typeof PREFS.speed === 'number') T.speed = Math.max(0.5, Math.min(3, PREFS.speed));
+if (typeof PREFS.vol === 'number') T.vol = Math.max(0, Math.min(200, PREFS.vol));
+if (typeof PREFS.voice === 'string' && TTS_VOICES.some(v => v[0] === PREFS.voice)) T.voice = PREFS.voice;
 const spFmt = v => v + 'x';
 function spSync(){
   $('#spVal').textContent = spFmt(ttsRate());
   $('#spNum').textContent = spFmt(T.speed);
   $('#spRange').value = T.speed;
 }
-$('#spRange').oninput = e => { T.speed = +e.target.value; ttsSpeed(); spSync(); };
+$('#spRange').oninput = e => { T.speed = +e.target.value; ttsSpeed(); spSync(); prefSave(); };
 function volSync(){
   $('#volVal').textContent = $('#volNum').textContent = T.vol + '%';
   $('#volRange').value = T.vol;
 }
-$('#volRange').oninput = e => { T.vol = +e.target.value; applyVol(T.src); applyVol(LKS.audio); volSync(); };
+$('#volRange').oninput = e => { T.vol = +e.target.value; applyVol(T.src); applyVol(LKS.audio); volSync(); prefSave(); };
 spSync(); volSync();
-ttsDropdown($('#ttsDd'), TTS_VOICES.map(v => ({v:v[0], label:v[1], group:v[2]})), () => T.voice, v => { T.voice = v; ttsRetune(); });
+ttsDropdown($('#ttsDd'), TTS_VOICES.map(v => ({v:v[0], label:v[1], group:v[2]})), () => T.voice, v => { T.voice = v; ttsRetune(); prefSave(); });
 ttsUi();
 
 const checkAI = () => { document.body.classList.toggle('no-ai', !(window.claude && typeof window.claude.use === 'function')); document.body.classList.toggle('no-tts', !ttsOk()); };
 checkAI();
 addEventListener('load', checkAI);
-setWpm(400);
-setSize(52);
-setFont('DM Mono');
-setReadSize(19);
+setWpm(+PREFS.wpm || 400);
+setSize(+PREFS.size || 52);
+setFont(typeof PREFS.font === 'string' && FONTS.includes(PREFS.font) ? PREFS.font : 'DM Mono');
+setReadSize(+PREFS.rsize || 19);
+if (PREFS.ticker) setTicker(true);
+prefReady = true;
 renderRecent();
 try {
   const lid = localStorage.getItem(LAST_KEY), le = lid && readRecent().find(x => x.id === lid);
   if (le){
     holdRecent = true;
-    try { loadText(le.text, {title:le.title, cleaned:le.cleaned, lines:le.lines || null, pdfKey:le.pdf, thumb:le.thumb, pos:le.pos || 0, view:le.view, keep:true, lu:le.lu, ln:le.ln}); }
+    try { loadText(le.text, {title:le.title, cleaned:le.cleaned, lines:le.lines || null, pdfKey:le.pdf, thumb:le.thumb, pos:le.pos || 0, view:le.view, keep:true, lu:le.lu, ln:le.ln, pa:le.pa, zoom:le.zoom}); }
     finally { holdRecent = false; }
     renderRecent();
   }
