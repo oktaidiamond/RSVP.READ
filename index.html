@@ -626,7 +626,7 @@ try{const t=JSON.parse(localStorage.getItem('rsvp-theme')||'{}');if(t.light)docu
       <div class="focus-controls">
         <button class="btn sm" id="tickerBtn" title="Transcript"><svg class="ic"><use href="#ic-transcript"/></svg><span class="lbl"> Transcript</span></button>
         <span class="grp"><button class="btn sm" id="fWpmDown" title="Slower"><svg class="ic"><use href="#ic-minus"/></svg></button><span class="val" id="fWpm">400 WPM</span><button class="btn sm" id="fWpmUp" title="Faster"><svg class="ic"><use href="#ic-plus"/></svg></button></span>
-        <button class="btn sm" id="fAaBtn" title="Text size and font">Aa</button>
+        <button class="btn sm" id="fAaBtn" title="Text">Aa</button>
         <button class="icon-btn theme-toggle" title="Theme">
       <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -670,7 +670,7 @@ try{const t=JSON.parse(localStorage.getItem('rsvp-theme')||'{}');if(t.light)docu
         <textarea id="pasteArea" placeholder="Paste any text here…"></textarea>
         <div class="status" id="pasteStatus"><div class="status-row"><span class="status-text"></span><button class="status-x" title="Dismiss"><svg class="ic"><use href="#ic-x"/></svg></button></div><div class="status-bar"><i></i></div></div>
         <button class="btn primary block" id="pasteLoad"><svg class="ic"><use href="#ic-play"/></svg> Load Text into Reader</button>
-        <button class="btn block" id="pasteSrc" title="Paste a source copied from another RSVP.READ (Ctrl+V)"><svg class="ic"><use href="#ic-paste"/></svg> Paste copied source</button>
+        <button class="btn block" id="pasteSrc"><svg class="ic"><use href="#ic-paste"/></svg> Paste copied source</button>
         <button class="btn block" id="pasteFix" hidden><svg class="ic"><use href="#ic-text"/></svg> Fix spelling</button>
         <button class="btn ai block" id="pasteClean" hidden><svg class="ic"><use href="#ic-ai"/></svg> Clean with AI</button>
       </div>
@@ -729,12 +729,12 @@ try{const t=JSON.parse(localStorage.getItem('rsvp-theme')||'{}');if(t.light)docu
       <div class="read-controls">
         <button class="btn sm" id="pdfTx" title="Transcript" hidden><svg class="ic"><use href="#ic-transcript"/></svg><span class="lbl"> Transcript</span></button>
         <button class="btn sm" id="tocBtn" title="Contents"><svg class="ic"><use href="#ic-text"/></svg><span class="lbl"> Contents</span></button>
-        <button class="btn sm" id="rAaBtn" title="Text size and font">Aa</button>
+        <button class="btn sm" id="rAaBtn" title="Text">Aa</button>
         <button class="btn sm tts-skip" id="ttsBack" title="Previous sentence"><svg class="ic"><use href="#ic-sb"/></svg></button>
         <button class="btn sm primary tts-ui" id="ttsBtn"></button>
         <button class="btn sm tts-skip" id="ttsFwd" title="Next sentence"><svg class="ic"><use href="#ic-sf"/></svg></button>
         <button class="btn sm bv-btn tts-ui tts-on" id="spBtn" title="Speed"><svg class="ic"><use href="#ic-gauge"/></svg><span class="bv" id="spVal">1x</span></button>
-        <button class="btn sm bv-btn tts-ui tts-on" id="volBtn" title="Volume and voice"><svg class="ic"><use href="#ic-speaker"/></svg><span class="bv" id="volVal">100%</span></button>
+        <button class="btn sm bv-btn tts-ui tts-on" id="volBtn" title="Volume"><svg class="ic"><use href="#ic-speaker"/></svg><span class="bv" id="volVal">100%</span></button>
         <button class="icon-btn theme-toggle" title="Theme">
       <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -753,7 +753,7 @@ try{const t=JSON.parse(localStorage.getItem('rsvp-theme')||'{}');if(t.light)docu
   <div class="hint hint-read" id="hintRead"></div>
 </div>
 <div class="lookup" id="lookup">
-  <div class="lk-head"><b class="lk-word" id="lkWord"></b><span class="lk-acts"><button class="btn sm tts-ui" id="lkSpeak" title="Play aloud"></button><button class="btn sm" id="lkSearch" title="Search Google"><svg class="ic"><use href="#ic-search"/></svg></button><button class="btn sm icon-only" id="lkCopy" title="Copy"><svg class="ic"><use href="#ic-copy"/></svg></button></span></div>
+  <div class="lk-head"><b class="lk-word" id="lkWord"></b><span class="lk-acts"><button class="btn sm tts-ui" id="lkSpeak" title="Pronounce"></button><button class="btn sm" id="lkSearch" title="Search Google"><svg class="ic"><use href="#ic-search"/></svg></button><button class="btn sm icon-only" id="lkCopy" title="Copy"><svg class="ic"><use href="#ic-copy"/></svg></button></span></div>
   <div class="lk-body" id="lkBody"><div class="lk-dict" id="lkDict"></div>
   <div class="lk-ai" id="lkAi"></div></div>
   <button class="btn ai sm lk-explain" id="lkExplain"><svg class="ic"><use href="#ic-ai"/></svg> Ask AI</button>
@@ -1030,6 +1030,7 @@ function centerTicker(span){
 }
 
 let warnTimer = 0;
+function listJoin(a){ return a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ', and ' + a[a.length - 1]; }
 function warn(msg, err){
   const w = $('#warn');
   w.textContent = msg;
@@ -1675,7 +1676,7 @@ async function aiClean(text, box, lines = null, sig = new AbortController().sign
     status(box, {text:'Connecting to AI…', progress:0});
   }
   const sample = await getSample(geminiSample(sig));
-  if (!sample){ status(box, {text:'AI cleaning isn’t available in this view.', type:'err'}); return null; }
+  if (!sample){ status(box, {text:'AI cleaning isn’t available in this view', type:'err'}); return null; }
   const pdf = !!(lines && lines.length);
   const blocks = groupBlocks(pdf ? prepPdfLines(lines) : prepTextLines(text));
   const byLine = !pdf && !/\n\s*\n/.test(text.trim());
@@ -1712,8 +1713,8 @@ async function aiClean(text, box, lines = null, sig = new AbortController().sign
     await Promise.race([Promise.all(Array.from({length:Math.min(CLEAN_PARALLEL, batches.length)}, worker)), abortP]);
   } catch (e) {
     if (e && (e.name === 'AbortError' || e.code === 'cancelled')){ status(box, {text:'AI cleaning canceled'}); return null; }
-    const msg = e && e.code === 'rate_limited' ? 'Rate limited, wait a moment and try again.'
-      : e && e.code === 'not_granted' ? 'AI access wasn’t granted.'
+    const msg = e && e.code === 'rate_limited' ? 'Rate limited, wait a moment and try again'
+      : e && e.code === 'not_granted' ? 'AI access wasn’t granted'
       : `AI cleaning failed: ${(e && e.message) || e}${e && e.code ? ` (${e.code})` : ''}`;
     status(box, {text:msg, type:'err'});
     return null;
@@ -1767,13 +1768,13 @@ async function aiClean(text, box, lines = null, sig = new AbortController().sign
   let spaced = 0;
   const outBlocks = blocks.filter(b => kept.has(b)).map(b => { const sp = fxPunct(reflow(kept.get(b))); spaced += sp.n; return {b, text:sp.text}; }).filter(o => o.text);
   const out = outBlocks.map(o => o.text).join('\n\n');
-  if (!out.trim()){ status(box, {text:'Cleaning found no body text, so the original was kept.', type:'err'}); return null; }
+  if (!out.trim()){ status(box, {text:'Cleaning found no body text, so the original was kept', type:'err'}); return null; }
   const outLines = pdf ? outBlocks.map((o, i) => ({t:o.text, s:o.b.s, b:o.b.b, p:1, x:0, y:1e7 - i * 1000})) : null;
   const parts = [];
   if (fixed) parts.push(`fixed ${fmtNum(fixed)} word${fixed === 1 ? '' : 's'}`);
   if (spaced) parts.push(`fixed spacing in ${fmtNum(spaced)} place${spaced === 1 ? '' : 's'}`);
   if (deleted.size + cuts) parts.push(`removed ${fmtNum(deleted.size + cuts)} junk piece${deleted.size + cuts === 1 ? '' : 's'}`);
-  status(box, {text:parts.length ? `Cleaned: ${parts.join(', ')}` : 'Nothing needed fixing', progress:1, type:'ok'});
+  status(box, {text:parts.length ? `Cleaned: ${listJoin(parts)}` : 'Nothing needed fixing', progress:1, type:'ok'});
   return {text:out, lines:outLines};
 }
 
@@ -2070,7 +2071,7 @@ async function handleFile(file, direct){
   if (box._ctrl) box._ctrl.abort();
   const isPdf = /\.pdf$/i.test(name) || file.type === 'application/pdf';
   const isTxt = /\.txt$/i.test(name) || file.type === 'text/plain';
-  if (!isPdf && !isTxt){ status(box, {text:'Only .txt and .pdf files are supported.', type:'err'}); return; }
+  if (!isPdf && !isTxt){ status(box, {text:'Only .txt and .pdf files are supported', type:'err'}); return; }
   const sig = jobBegin(box);
   try {
     let text, lines = null, scanned = false;
@@ -2098,7 +2099,7 @@ async function handleFile(file, direct){
       $('#uploadActions').classList.add('show', 'scan', 'ko');
       return;
     }
-    if (!text || !text.trim()){ status(box, {text:'No text could be extracted from this file.', type:'err'}); return; }
+    if (!text || !text.trim()){ status(box, {text:'No text could be extracted from this file', type:'err'}); return; }
     U.text = text; U.lines = lines; U.name = name.replace(/\.(pdf|txt)$/i,''); U.cleaned = false;
     $('#fileName').textContent = name;
     status(box, {text:`Extracted ${fmtNum(tokenize(text).flat().length)} words`, progress:1, type:'ok'});
@@ -2301,7 +2302,7 @@ $('#scanOcr').onclick = async () => {
   try {
     const text = await ocrPdf(U.scanPdf, box, sig);
     if (job !== U.job){ jobEnd(box, sig); scanBusy(false); return; }
-    if (!text || !text.trim()) status(box, {text:'No text could be recognized in this file.', type:'err'});
+    if (!text || !text.trim()) status(box, {text:'No text could be recognized in this file', type:'err'});
     else scanDone(text, null, false);
   } catch (e) { if (job === U.job) status(box, e && e.name === 'AbortError' ? {text:'OCR canceled'} : {text:`OCR failed: ${(e && e.message) || e}`, type:'err'}); }
   jobEnd(box, sig);
@@ -2670,7 +2671,7 @@ async function recentUndo(id, key){
     cur.hist = rest;
     writeRecent(all);
     renderRecent();
-    status($('#recentStatus'), {text:'That earlier version is no longer available.', type:'err'});
+    status($('#recentStatus'), {text:'That earlier version is no longer available', type:'err'});
     return false;
   }
   const wasLoaded = S.text === cur.text;
@@ -2888,7 +2889,7 @@ async function pasteSource(){
       if (!loadText(h.text, {title:h.title, cleaned:h.cleaned, lines:h.lines, pdf, thumb:h.thumb, pos:h.pos, view:h.view})) throw 0;
       warn('Source pasted');
       return;
-    } catch { warn('Could not read copied source', true); return; }
+    } catch { warn('Couldn’t read copied source', true); return; }
   }
   warn('No copied source on the clipboard', true);
 }
@@ -3982,7 +3983,7 @@ async function setPdfMode(on){
     const was = inPdf();
     if (was) PV.keep = pdfEl.scrollTop;
     document.body.classList.remove('pdf-mode');
-    $('#rAaBtn').title = 'Text size and font';
+    $('#rAaBtn').title = 'Text';
     $('#rSizeDown').dataset.tip = 'Smaller text'; $('#rSizeUp').dataset.tip = 'Larger text';
     btn.dataset.v = 'text';
     $('#pdfSyncWrap').hidden = true;
@@ -4001,7 +4002,7 @@ async function setPdfMode(on){
   if (!ok){ btn.hidden = !S.pdf; return; }
   pdfWords();
   document.body.classList.add('pdf-mode');
-  $('#rAaBtn').title = 'Zoom, page colors and follow voice';
+  $('#rAaBtn').title = 'View';
   $('#rSizeDown').dataset.tip = 'Zoom out'; $('#rSizeUp').dataset.tip = 'Zoom in';
   btn.dataset.v = 'pdf';
   $('#pdfTx').hidden = false;
@@ -4473,10 +4474,10 @@ async function explainSelection(){
       onText:({text}) => { if (id === LK.id && text){ lkEls.ai.textContent = curl(text); placeLookup(); } }
     });
     if (id !== LK.id) return;
-    lkEls.ai.textContent = curl(String(r.text || '').trim()) || 'No explanation returned.';
+    lkEls.ai.textContent = curl(String(r.text || '').trim()) || 'No explanation returned';
   } catch (e) {
     if (id !== LK.id) return;
-    lkEls.ai.innerHTML = `<span class="lk-muted">${esc(e && e.code === 'rate_limited' ? 'Rate limited, try again in a moment.' : e && e.code === 'not_granted' ? 'AI access wasn’t granted.' : `Explanation failed: ${(e && e.message) || e}`)}</span>`;
+    lkEls.ai.innerHTML = `<span class="lk-muted">${esc(e && e.code === 'rate_limited' ? 'Rate limited, wait a moment and try again' : e && e.code === 'not_granted' ? 'AI access wasn’t granted' : `Explanation failed: ${(e && e.message) || e}`)}</span>`;
   }
   placeLookup();
 }
