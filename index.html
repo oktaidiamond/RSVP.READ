@@ -773,7 +773,7 @@ try{const t=JSON.parse(localStorage.getItem('rsvp-theme')||'{}');if(t.light)docu
   <div class="tp-label tp-gap pdfrow">Page colors</div>
   <div class="tp-seg pdfrow" id="pdfInvSeg"><button data-i="0">Original</button><button data-i="1">Inverted</button></div>
   <div class="tp-label tp-gap pdfrow">Follow voice</div>
-  <div class="tp-seg pdfrow" id="pdfFollowSeg"><button data-f="hl" title="Keep the sentence being read highlighted">Highlight</button><button data-f="sc" title="Keep the sentence being read on screen">Scroll</button></div>
+  <div class="tp-seg pdfrow" id="pdfFollowSeg"><button data-f="hl">Highlight</button><button data-f="sc">Scroll</button></div>
 </div>
 <div class="theme-pop dock-pop" id="spPop" hidden>
   <div class="tp-label tp-row"><span>Speed</span><span id="spNum">1x</span></div>
@@ -1098,6 +1098,7 @@ function updatePlayUI(){
   const k = S.playing ? 'pause' : S.done ? 'replay' : 'play';
   btnSet(els.playFull, `${ic(k)} ${S.playing ? 'Pause' : S.done ? 'Replay' : 'Play'}`);
   btnSet(els.playIco, ic(k));
+  els.playBtn.dataset.tip = S.playing ? 'Pause' : S.done ? 'Replay' : 'Play';
 }
 
 function setWpm(v){
@@ -1450,6 +1451,12 @@ function flash(btn, t = 'Copied'){
   btn._t = setTimeout(() => btnSet(btn, icon ? btn.dataset.label : esc(btn.dataset.label)), 1200);
 }
 
+[['#back10', 'Back 10 words'], ['#fwd10', 'Forward 10 words'],
+ ['#sizeDown', 'Smaller text'], ['#sizeUp', 'Larger text'], ['#fSizeDown', 'Smaller text'], ['#fSizeUp', 'Larger text'],
+ ['#rSizeDown', 'Smaller text'], ['#rSizeUp', 'Larger text'], ['#fAaBtn', null], ['#rAaBtn', null], ['#spBtn', null], ['#volBtn', null]
+].forEach(([q, tip]) => { const b = $(q); if (!b) return; if (tip) b.dataset.tip = tip; b.setAttribute('data-tv', ''); });
+$$('.font-dd .dd-btn').forEach(b => { b.dataset.tip = 'Font'; b.setAttribute('data-tv', ''); });
+$$('#ttsDd .dd-btn').forEach(b => { b.dataset.tip = 'Voice'; b.setAttribute('data-tv', ''); });
 let tipTimer, tipTarget = null;
 function hideTip(){ clearTimeout(tipTimer); tipTarget = null; els.tooltip.classList.remove('show'); }
 document.addEventListener('pointerover', e => {
@@ -1459,6 +1466,7 @@ document.addEventListener('pointerover', e => {
   hideTip();
   if (!t) return;
   if (t.hasAttribute('title')){ t.dataset.tip = t.getAttribute('title'); t.removeAttribute('title'); }
+  if (!t.hasAttribute('data-tv') && (t.innerText || '').trim()) return;
   tipTarget = t;
   tipTimer = setTimeout(() => {
     if (!document.contains(t) || S.dragging) return;
@@ -3967,6 +3975,7 @@ async function setPdfMode(on){
     if (was) PV.keep = pdfEl.scrollTop;
     document.body.classList.remove('pdf-mode');
     $('#rAaBtn').title = 'Text size and font';
+    $('#rSizeDown').dataset.tip = 'Smaller text'; $('#rSizeUp').dataset.tip = 'Larger text';
     btn.dataset.v = 'text';
     $('#pdfSyncWrap').hidden = true;
     $('#pdfTx').hidden = true;
@@ -3985,6 +3994,7 @@ async function setPdfMode(on){
   pdfWords();
   document.body.classList.add('pdf-mode');
   $('#rAaBtn').title = 'Zoom, page colors and follow voice';
+  $('#rSizeDown').dataset.tip = 'Zoom out'; $('#rSizeUp').dataset.tip = 'Zoom in';
   btn.dataset.v = 'pdf';
   $('#pdfTx').hidden = false;
   $('#rSize').textContent = Math.round(PV.zoom * 100) + '%';
