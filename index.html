@@ -328,6 +328,9 @@ body.read-mode .reading{display:block;position:fixed;inset:0;z-index:40;backgrou
 .pdf-sync.up{top:14px}
 .pdf-sync.down{bottom:118px}
 .pdf-sync.up .ic{transform:rotate(180deg)}
+.pdf-sync.left,.pdf-sync.right{bottom:118px}
+.pdf-sync.left .ic{transform:rotate(90deg)}
+.pdf-sync.right .ic{transform:rotate(-90deg)}
 body.pdf-mode.pdf-split .pdf-sync{right:var(--txw)}
 .read-left{position:absolute;top:16px;left:16px;z-index:6;display:flex;gap:8px;align-items:center}
 .seg{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;height:30px;padding:2px;border-radius:var(--radius);background:var(--surface2);border:1px solid var(--border)}
@@ -388,7 +391,7 @@ body.tts-active .tts-skip{display:inline-flex}
   body.pdf-mode.pdf-split .pdf-view{right:0;bottom:45%}
   body.pdf-mode.pdf-split.tx-out .pdf-view{bottom:var(--dockh,104px)}
   body.pdf-mode.pdf-split .pdf-sync{right:0}
-  body.pdf-mode.pdf-split .pdf-sync.down{bottom:calc(45% + 12px)}
+  body.pdf-mode.pdf-split .pdf-sync.down,body.pdf-mode.pdf-split .pdf-sync.left,body.pdf-mode.pdf-split .pdf-sync.right{bottom:calc(45% + 12px)}
 }
 .pdf-view.tx-anim{transition:right .25s ease,bottom .25s ease}
 .pdf-view.tx-anim .pdf-page{transition:width .25s ease,height .25s ease}
@@ -3263,6 +3266,7 @@ function pdfLayout(){
 
 const PDF_STEPS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
 function pdfStep(d){
+  pfUser();
   const z = PV.zoom;
   const n = d > 0 ? PDF_STEPS.find(v => v > z + 1e-3) : [...PDF_STEPS].reverse().find(v => v < z - 1e-3);
   if (n) pdfZoom(n);
@@ -3624,7 +3628,7 @@ function pdfVoicePage(){
 }
 function pdfVoiceFrac(){ return T.uwTotal ? (T.uw[Math.min(T.u, T.units.length - 1)] || 0) / T.uwTotal : 0; }
 
-function pdfLocate(pg, chunk){
+function pdfHay(pg){
   const tl = pg.querySelector('.pdf-tl');
   if (!tl) return null;
   const re = /[\p{L}\p{N}]/u;
@@ -3638,32 +3642,10 @@ function pdfLocate(pg, chunk){
       for (const ch of nk) if (re.test(ch)){ hay += ch; at.push([i, k]); }
     }
   });
-  const need = ptNorm(chunk);
-  if (need.length < 12 || hay.length < 12) return null;
-  let start = -1;
-  for (const L of [need.length, 120, 60, 30, 20]){
-    if (L > need.length) continue;
-    const key = need.slice(0, L);
-    const i = hay.indexOf(key);
-    if (i < 0) continue;
-    if (L < need.length && hay.indexOf(key, i + 1) >= 0) continue;
-    start = i; break;
-  }
-  let fixEnd = -1;
-  if (start < 0 && need.length >= 40){
-    const uniq = k => { const i = hay.indexOf(k); return i >= 0 && hay.indexOf(k, i + 1) < 0 ? i : -1; };
-    for (const off of [Math.floor(need.length / 2) - 12, need.length - 24]){
-      const i = uniq(need.slice(off, off + 24));
-      if (i >= 0){ start = Math.max(0, i - off); if (off === need.length - 24) fixEnd = i + 23; break; }
-    }
-  }
-  if (start < 0) return null;
-  let end = fixEnd >= 0 ? fixEnd : Math.min(hay.length - 1, start + need.length - 1);
-  if (fixEnd < 0 && need.length >= 30){
-    const tail = need.slice(-20);
-    const j = hay.indexOf(tail, start + Math.floor(need.length * 0.5));
-    if (j >= 0 && j + 19 <= start + need.length * 1.4 + 40) end = j + 19;
-  }
+  return {hay, at, spans};
+}
+function pdfRects(pg, H, start, end){
+  const {at, spans} = H;
   const rects = [];
   const pr = pg.getBoundingClientRect();
   for (let i = at[start][0]; i <= at[end][0]; i++){
@@ -3690,18 +3672,95 @@ function pdfLocate(pg, chunk){
   const out = lines.map(r => ({l:r.l / pr.width * 100, t:r.t / pr.height * 100, w:r.w / pr.width * 100, h:r.h / pr.height * 100}));
   return out.length ? out : null;
 }
-function pdfFlash(pg, rects){
-  if (PF.hl){ pdfFollow(); return; }
-  pdfEl.querySelectorAll('.pdf-vh:not(.steady)').forEach(n => n.remove());
+function pdfLocate(pg, chunk){
+  const H = pdfHay(pg);
+  if (!H) return null;
+  const hay = H.hay;
+  const need = ptNorm(chunk);
+  if (need.length < 12 || hay.length < 12) return null;
+  let start = -1, cut = '';
+  for (const L of [need.length, 120, 60, 30, 20]){
+    if (L > need.length) continue;
+    const key = need.slice(0, L);
+    const i = hay.indexOf(key);
+    if (i < 0) continue;
+    if (L < need.length && hay.indexOf(key, i + 1) >= 0) continue;
+    start = i; break;
+  }
+  let fixEnd = -1;
+  if (start < 0 && need.length >= 40){
+    const uniq = k => { const i = hay.indexOf(k); return i >= 0 && hay.indexOf(k, i + 1) < 0 ? i : -1; };
+    for (const off of [Math.floor(need.length / 2) - 12, need.length - 24]){
+      const i = uniq(need.slice(off, off + 24));
+      if (i >= 0){
+        start = Math.max(0, i - off);
+        if (i - off < -2) cut = 'start';
+        if (off === need.length - 24) fixEnd = i + 23;
+        break;
+      }
+    }
+  }
+  if (start < 0) return null;
+  let end = fixEnd >= 0 ? fixEnd : Math.min(hay.length - 1, start + need.length - 1);
+  let tailHit = fixEnd >= 0;
+  if (fixEnd < 0 && need.length >= 30){
+    const tail = need.slice(-20);
+    const j = hay.indexOf(tail, start + Math.floor(need.length * 0.5));
+    if (j >= 0 && j + 19 <= start + need.length * 1.4 + 40){ end = j + 19; tailHit = true; }
+  }
+  if (!tailHit && !cut && start + need.length - 1 > hay.length - 1 + 2){
+    cut = 'end';
+    let m = 0;
+    while (m < need.length && start + m < hay.length && hay[start + m] === need[m]) m++;
+    if (m >= 8) end = start + m - 1;
+  }
+  const out = pdfRects(pg, H, start, end);
+  if (out) out.cut = cut;
+  return out;
+}
+function pdfLocatePart(pg, chunk, mode){
+  const H = pdfHay(pg);
+  if (!H) return null;
+  const hay = H.hay, need = ptNorm(chunk);
+  const uniq = k => { const i = hay.indexOf(k); return i >= 0 && hay.indexOf(k, i + 1) < 0 ? i : -1; };
+  let s = -1, e = -1;
+  if (mode === 'rest'){
+    const t = uniq(need.slice(-20));
+    if (t < 0) return null;
+    e = t + 19;
+    for (let o = 0; o + 16 <= need.length; o++){
+      const i = uniq(need.slice(o, o + 16));
+      if (i >= 0 && i <= e){ s = i; break; }
+    }
+  } else {
+    const h = uniq(need.slice(0, 20));
+    if (h < 0) return null;
+    s = h;
+    for (let o = need.length; o - 16 >= 0; o--){
+      const i = uniq(need.slice(o - 16, o));
+      if (i >= s){ e = i + 15; break; }
+    }
+  }
+  if (s < 0 || e < s) return null;
+  return pdfRects(pg, H, s, e);
+}
+function pdfHl(pg, rects, cls){
   const box = document.createElement('div');
-  box.className = 'pdf-vh' + (reduceMotion() ? ' rm' : '');
+  box.className = cls;
   rects.forEach(r => {
     const i = document.createElement('i');
     i.style.cssText = `left:calc(${r.l}% - 2px);top:calc(${r.t}% - 1px);width:calc(${r.w}% + 4px);height:calc(${r.h}% + 2px)`;
     box.appendChild(i);
   });
-  box.onanimationend = () => box.remove();
+  if (!cls.includes('steady')) box.onanimationend = () => box.remove();
   pg.appendChild(box);
+}
+function pdfFlash(pg, rects, extra){
+  if (PF.hl){ pdfFollow(); return; }
+  pdfEl.querySelectorAll('.pdf-vh:not(.steady)').forEach(n => n.remove());
+  const cls = 'pdf-vh' + (reduceMotion() ? ' rm' : '');
+  pdfHl(pg, rects, cls);
+  (extra || []).forEach(x => pdfHl(x.pg, x.rects, cls));
 }
 async function pdfLocateNear(p, text, wait){
   for (const q of [p, p - 1, p + 1]){
@@ -3713,7 +3772,19 @@ async function pdfLocateNear(p, text, wait){
     if (!el._done) continue;
     let r = null;
     try { r = pdfLocate(el, text); } catch { r = null; }
-    if (r) return {pg:el, rects:r};
+    if (!r) continue;
+    const hit = {pg:el, rects:r, extra:[]};
+    const nq = r.cut === 'end' ? q + 1 : r.cut === 'start' ? q - 1 : 0;
+    const nel = nq >= 1 && nq <= PV.n ? pdfPageEl(nq) : null;
+    if (nel){
+      if (!nel._done && wait) for (let k = 0; k < 30 && !nel._done; k++) await new Promise(r => setTimeout(r, 50));
+      if (nel._done){
+        let x = null;
+        try { x = pdfLocatePart(nel, text, r.cut === 'end' ? 'rest' : 'head'); } catch { x = null; }
+        if (x) hit.extra.push({pg:nel, rects:x});
+      }
+    }
+    return hit;
   }
   return null;
 }
@@ -3726,7 +3797,7 @@ async function pdfFlashVoice(){
   const q = hit.pg.getBoundingClientRect(), v = pdfEl.getBoundingClientRect();
   const y = q.top + Math.min(...hit.rects.map(r => r.t)) / 100 * q.height;
   if (y < v.top || y > v.bottom) return;
-  pdfFlash(hit.pg, hit.rects);
+  pdfFlash(hit.pg, hit.rects, hit.extra);
 }
 const PF = (() => { try { const v = JSON.parse(localStorage.getItem('rsvp-pdf-follow')); return {hl:!!(v && v.hl), sc:!!(v && v.sc), paused:false, prog:false, tok:0, pt:0}; } catch { return {hl:false, sc:false, paused:false, prog:false, tok:0, pt:0}; } })();
 function pfSave(){ try { localStorage.setItem('rsvp-pdf-follow', JSON.stringify({hl:PF.hl, sc:PF.sc})); } catch {} }
@@ -3751,12 +3822,44 @@ function pfProgScroll(opts){
   PF.pt = setTimeout(done, 1200);
   pdfEl.scrollTo(opts);
 }
-pdfEl.addEventListener('scroll', () => { if (!PF.prog && PF.sc) PF.paused = true; }, {passive:true});
+const pfUser = () => { if (PF.sc) PF.paused = true; };
+['wheel', 'touchmove', 'gesturestart'].forEach(t => pdfEl.addEventListener(t, pfUser, {passive:true}));
+pdfEl.addEventListener('pointerdown', e => { if (e.target === pdfEl) pfUser(); });
+document.addEventListener('keydown', e => { if (S.reading && inPdf() && /^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End)$/.test(e.key)) pfUser(); }, true);
+function pfBox(hit){
+  const g = hit.pg, W = g.offsetWidth, H = g.offsetHeight, R = hit.rects;
+  return {l:g.offsetLeft + Math.min(...R.map(r => r.l)) / 100 * W, t:g.offsetTop + Math.min(...R.map(r => r.t)) / 100 * H,
+          r:g.offsetLeft + Math.max(...R.map(r => r.l + r.w)) / 100 * W, b:g.offsetTop + Math.max(...R.map(r => r.t + r.h)) / 100 * H};
+}
+function pfView(){
+  const dk = $('.read-dock-inner');
+  const split = document.body.classList.contains('pdf-split');
+  const ch = pdfEl.clientHeight - (!split && dk && dk.offsetParent && !document.body.classList.contains('ui-hidden') ? dk.offsetHeight + 18 : 0);
+  return {x:pdfEl.scrollLeft, y:pdfEl.scrollTop, w:pdfEl.clientWidth, h:ch};
+}
+function pfSide(hit){
+  if (!hit || !hit.pg.isConnected) return null;
+  const b = pfBox(hit), v = pfView();
+  if (b.t < v.y) return 'up';
+  if (b.b > v.y + v.h) return 'down';
+  if (b.l < v.x) return 'left';
+  if (b.r > v.x + v.w) return 'right';
+  return '';
+}
+function pfPlace(hit, jump){
+  const b = pfBox(hit), v = pfView(), m = 32;
+  let x = v.x, y = v.y;
+  if (jump || b.t < v.y + m || b.b > v.y + v.h - m) y = b.b - b.t > v.h - 2 * m ? b.t - m : b.t - v.h * 0.3;
+  if (b.l < v.x + m || b.r > v.x + v.w - m) x = b.r - b.l > v.w - 2 * m ? b.l - m : b.r > v.x + v.w - m ? b.r - v.w + m : b.l - m;
+  x = Math.max(0, Math.round(x)); y = Math.max(0, Math.round(y));
+  if (Math.abs(x - pdfEl.scrollLeft) < 2 && Math.abs(y - pdfEl.scrollTop) < 2) return;
+  pfProgScroll({left:x, top:y, behavior:reduceMotion() ? 'auto' : 'smooth'});
+}
 async function pdfFollow(){
   const tok = ++PF.tok;
   const live = inPdf() && T.units.length && T.state !== 'idle' && PV.pt !== null;
   if (!live || !PF.hl) pfClear();
-  if (!live || (!PF.hl && !PF.sc)) return;
+  if (!live){ PF.hit = null; return; }
   const u = T.units[Math.min(T.u, T.units.length - 1)];
   if (!u) return;
   const p = pdfVoicePage();
@@ -3770,33 +3873,16 @@ async function pdfFollow(){
   let hit = null;
   try { hit = await pdfLocateNear(p, u.t, scroll); } catch { hit = null; }
   if (tok !== PF.tok) return;
+  PF.hit = hit ? {u:T.u, pg:hit.pg, rects:hit.rects} : null;
   if (PF.hl){
     pfClear();
     if (hit){
-      const box = document.createElement('div');
-      box.className = 'pdf-vh steady';
-      hit.rects.forEach(r => {
-        const i = document.createElement('i');
-        i.style.cssText = `left:calc(${r.l}% - 2px);top:calc(${r.t}% - 1px);width:calc(${r.w}% + 4px);height:calc(${r.h}% + 2px)`;
-        box.appendChild(i);
-      });
-      hit.pg.appendChild(box);
+      pdfHl(hit.pg, hit.rects, 'pdf-vh steady');
+      hit.extra.forEach(x => pdfHl(x.pg, x.rects, 'pdf-vh steady'));
     }
   }
-  if (!scroll || !hit || PF.paused) return;
-  const g = hit.pg, W = g.offsetWidth, H = g.offsetHeight;
-  const l = g.offsetLeft + Math.min(...hit.rects.map(r => r.l)) / 100 * W;
-  const t = g.offsetTop + Math.min(...hit.rects.map(r => r.t)) / 100 * H;
-  const rr = g.offsetLeft + Math.max(...hit.rects.map(r => r.l + r.w)) / 100 * W;
-  const bb = g.offsetTop + Math.max(...hit.rects.map(r => r.t + r.h)) / 100 * H;
-  const dk = $('.read-dock-inner');
-  const cw = pdfEl.clientWidth, ch = pdfEl.clientHeight - (dk && dk.offsetParent ? dk.offsetHeight + 18 : 0), m = 32;
-  let x = pdfEl.scrollLeft, y = pdfEl.scrollTop;
-  if (t < y + m || bb > y + ch - m) y = bb - t > ch - 2 * m ? t - m : t - ch * 0.3;
-  if (l < x + m || rr > x + cw - m) x = rr - l > cw - 2 * m ? l - m : rr > x + cw - m ? rr - cw + m : l - m;
-  x = Math.max(0, Math.round(x)); y = Math.max(0, Math.round(y));
-  if (Math.abs(x - pdfEl.scrollLeft) < 2 && Math.abs(y - pdfEl.scrollTop) < 2) return;
-  pfProgScroll({left:x, top:y, behavior:reduceMotion() ? 'auto' : 'smooth'});
+  if (scroll && hit && !PF.paused) pfPlace(hit, false);
+  pdfProgress();
 }
 let pdfJumpTok = 0;
 async function pdfJumpVoice(){
@@ -3814,11 +3900,9 @@ async function pdfJumpVoice(){
   const hit = u ? await pdfLocateNear(p, u.t, true) : null;
   if (tok !== pdfJumpTok) return;
   if (!hit){ pdfGoto(p, true); return; }
-  const rects = hit.rects, tp = hit.pg;
-  const y = tp.offsetTop + Math.min(...rects.map(r => r.t)) / 100 * tp.offsetHeight;
-  const to = Math.max(0, y - pdfEl.clientHeight * 0.3);
-  pdfFlash(tp, rects);
-  pdfEl.scrollTo({top:to, behavior:reduceMotion() ? 'auto' : 'smooth'});
+  PF.hit = {u:T.u, pg:hit.pg, rects:hit.rects};
+  pdfFlash(hit.pg, hit.rects, hit.extra);
+  pfPlace(hit, true);
 }
 
 function pdfPageAt(y){
@@ -3845,6 +3929,13 @@ function pdfProgress(){
     if (pgEl){
       const st = pdfEl.scrollTop;
       dir = pgEl.offsetTop + pgEl.offsetHeight <= st ? 'up' : pgEl.offsetTop >= st + pdfEl.clientHeight ? 'down' : '';
+    }
+  }
+  if (voice && PF.hit && PF.hit.u === T.u){
+    const sd = pfSide(PF.hit);
+    if (sd !== null){
+      dir = sd;
+      if (!sd && PF.paused) PF.paused = false;
     }
   }
   const wrap = $('#pdfSyncWrap');
@@ -4987,6 +5078,14 @@ function ttsRetune(){
   document.addEventListener('keyup', e => release(e.code), true);
   window.addEventListener('blur', () => [...held.keys()].forEach(release));
 })();
+document.addEventListener('mousedown', e => {
+  if (!S.reading || e.button !== 0 || document.body.classList.contains('ui-hidden')) return;
+  const t = e.target;
+  if (!(pdfEl.contains(t) || rEls.scroll.contains(t))) return;
+  const d = $('.read-dock');
+  if (!d || !d.offsetParent) return;
+  if (e.clientY >= d.getBoundingClientRect().top - 28) e.preventDefault();
+}, true);
 let ttsClick = 0;
 rEls.text.addEventListener('click', e => {
   const idle = T.state === 'idle';
