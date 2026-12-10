@@ -396,6 +396,7 @@ body.tts-active .tts-skip{display:inline-flex}
 .pdf-vh{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;opacity:.34;animation:pdfvh 3s ease-out forwards}
 .pdf-vh i{position:absolute;background:var(--accent);border-radius:3px}
 .pdf-vh.rm{animation-name:pdfvhr;animation-duration:1.8s}
+.pdf-vh.steady{animation:none;opacity:.3}
 @keyframes pdfvh{0%,62%{opacity:.34}100%{opacity:0}}
 @keyframes pdfvhr{0%,75%{opacity:.34}100%{opacity:0}}
 .pdf-tl{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;line-height:1}
@@ -768,6 +769,8 @@ try{const t=JSON.parse(localStorage.getItem('rsvp-theme')||'{}');if(t.light)docu
         </div>
   <div class="tp-label tp-gap pdfrow">Page colors</div>
   <div class="tp-seg pdfrow" id="pdfInvSeg"><button data-i="0">Original</button><button data-i="1">Inverted</button></div>
+  <div class="tp-label tp-gap pdfrow">Follow voice</div>
+  <div class="tp-seg pdfrow" id="pdfFollowSeg"><button data-f="hl" title="Keep the sentence being read highlighted">Highlight</button><button data-f="sc" title="Keep the sentence being read on screen">Scroll</button></div>
 </div>
 <div class="theme-pop dock-pop" id="spPop" hidden>
   <div class="tp-label tp-row"><span>Speed</span><span id="spNum">1x</span></div>
@@ -3230,7 +3233,7 @@ function pdfClose(){
   if (PV.io) PV.io.disconnect();
   PV.io = null;
   if (PV.doc) PV.doc.destroy();
-  PV.doc = null; PV.key = null; PV.n = 0; PV.keep = null; PV.pw = null; PV.pt = null; PV.pwDoc = null; PV.up = null;
+  PV.doc = null; PV.key = null; PV.n = 0; PV.keep = null; PV.pw = null; PV.pt = undefined; PV.pwDoc = null; PV.up = null;
   pdfEl.replaceChildren();
 }
 
@@ -3425,6 +3428,7 @@ async function pdfRender(div){
       if (tl && tl.parentNode !== div) div.appendChild(tl);
       pdfTlFit(div);
       div._done = true;
+      if (PF.hl && pdfVoiceActive() && +div.dataset.p === pdfVoicePage()) pdfFollow();
     }
   } catch {}
   div._busy = false;
@@ -3516,6 +3520,7 @@ async function pdfWords(){
   }
   if (PV.pwDoc !== doc) return;
   PV.pt = pages && strs.length === doc.numPages && total >= doc.numPages * 8 ? strs : null;
+  pfUi();
   PV.pw = pages; PV.up = null;
   pdfProgress();
 }
@@ -3686,7 +3691,8 @@ function pdfLocate(pg, chunk){
   return out.length ? out : null;
 }
 function pdfFlash(pg, rects){
-  pdfEl.querySelectorAll('.pdf-vh').forEach(n => n.remove());
+  if (PF.hl){ pdfFollow(); return; }
+  pdfEl.querySelectorAll('.pdf-vh:not(.steady)').forEach(n => n.remove());
   const box = document.createElement('div');
   box.className = 'pdf-vh' + (reduceMotion() ? ' rm' : '');
   rects.forEach(r => {
@@ -3712,7 +3718,7 @@ async function pdfLocateNear(p, text, wait){
   return null;
 }
 async function pdfFlashVoice(){
-  if (!inPdf() || !T.units.length) return;
+  if (!inPdf() || !T.units.length || PF.hl) return;
   const u = T.units[Math.min(T.u, T.units.length - 1)];
   if (!u) return;
   const hit = await pdfLocateNear(pdfVoicePage(), u.t, false);
@@ -3722,9 +3728,80 @@ async function pdfFlashVoice(){
   if (y < v.top || y > v.bottom) return;
   pdfFlash(hit.pg, hit.rects);
 }
+const PF = (() => { try { const v = JSON.parse(localStorage.getItem('rsvp-pdf-follow')); return {hl:!!(v && v.hl), sc:!!(v && v.sc), paused:false, prog:false, tok:0, pt:0}; } catch { return {hl:false, sc:false, paused:false, prog:false, tok:0, pt:0}; } })();
+function pfSave(){ try { localStorage.setItem('rsvp-pdf-follow', JSON.stringify({hl:PF.hl, sc:PF.sc})); } catch {} }
+function pfUi(){
+  const ok = PV.pt !== null;
+  $$('#pdfFollowSeg button').forEach(b => b.classList.toggle('sel', ok && !!PF[b.dataset.f]));
+}
+$$('#pdfFollowSeg button').forEach(b => { b.onclick = () => {
+  if (PV.pt === null){ warn('Follow voice needs a PDF with selectable text', true); return; }
+  const f = b.dataset.f;
+  PF[f] = !PF[f];
+  if (f === 'sc' && PF.sc) PF.paused = false;
+  pfSave(); pfUi(); pdfFollow();
+}; });
+pfUi();
+function pfClear(){ pdfEl.querySelectorAll('.pdf-vh.steady').forEach(n => n.remove()); }
+function pfProgScroll(opts){
+  PF.prog = true;
+  clearTimeout(PF.pt);
+  const done = () => { clearTimeout(PF.pt); PF.pt = setTimeout(() => { PF.prog = false; }, 80); pdfEl.removeEventListener('scrollend', done); };
+  pdfEl.addEventListener('scrollend', done);
+  PF.pt = setTimeout(done, 1200);
+  pdfEl.scrollTo(opts);
+}
+pdfEl.addEventListener('scroll', () => { if (!PF.prog && PF.sc) PF.paused = true; }, {passive:true});
+async function pdfFollow(){
+  const tok = ++PF.tok;
+  const live = inPdf() && T.units.length && T.state !== 'idle' && PV.pt !== null;
+  if (!live || !PF.hl) pfClear();
+  if (!live || (!PF.hl && !PF.sc)) return;
+  const u = T.units[Math.min(T.u, T.units.length - 1)];
+  if (!u) return;
+  const p = pdfVoicePage();
+  const pg = pdfPageEl(p);
+  const scroll = PF.sc && !PF.paused;
+  if (pg && !pg._done && scroll){
+    pfProgScroll({top:pg.offsetTop, behavior:'auto'});
+    for (let k = 0; k < 60 && !pg._done; k++) await new Promise(r => setTimeout(r, 50));
+    if (tok !== PF.tok) return;
+  }
+  let hit = null;
+  try { hit = await pdfLocateNear(p, u.t, scroll); } catch { hit = null; }
+  if (tok !== PF.tok) return;
+  if (PF.hl){
+    pfClear();
+    if (hit){
+      const box = document.createElement('div');
+      box.className = 'pdf-vh steady';
+      hit.rects.forEach(r => {
+        const i = document.createElement('i');
+        i.style.cssText = `left:calc(${r.l}% - 2px);top:calc(${r.t}% - 1px);width:calc(${r.w}% + 4px);height:calc(${r.h}% + 2px)`;
+        box.appendChild(i);
+      });
+      hit.pg.appendChild(box);
+    }
+  }
+  if (!scroll || !hit || PF.paused) return;
+  const g = hit.pg, W = g.offsetWidth, H = g.offsetHeight;
+  const l = g.offsetLeft + Math.min(...hit.rects.map(r => r.l)) / 100 * W;
+  const t = g.offsetTop + Math.min(...hit.rects.map(r => r.t)) / 100 * H;
+  const rr = g.offsetLeft + Math.max(...hit.rects.map(r => r.l + r.w)) / 100 * W;
+  const bb = g.offsetTop + Math.max(...hit.rects.map(r => r.t + r.h)) / 100 * H;
+  const dk = $('.read-dock-inner');
+  const cw = pdfEl.clientWidth, ch = pdfEl.clientHeight - (dk && dk.offsetParent ? dk.offsetHeight + 18 : 0), m = 32;
+  let x = pdfEl.scrollLeft, y = pdfEl.scrollTop;
+  if (t < y + m || bb > y + ch - m) y = bb - t > ch - 2 * m ? t - m : t - ch * 0.3;
+  if (l < x + m || rr > x + cw - m) x = rr - l > cw - 2 * m ? l - m : rr > x + cw - m ? rr - cw + m : l - m;
+  x = Math.max(0, Math.round(x)); y = Math.max(0, Math.round(y));
+  if (Math.abs(x - pdfEl.scrollLeft) < 2 && Math.abs(y - pdfEl.scrollTop) < 2) return;
+  pfProgScroll({left:x, top:y, behavior:reduceMotion() ? 'auto' : 'smooth'});
+}
 let pdfJumpTok = 0;
 async function pdfJumpVoice(){
   const tok = ++pdfJumpTok;
+  PF.paused = false; PF.prog = true; clearTimeout(PF.pt); PF.pt = setTimeout(() => { PF.prog = false; }, 1500);
   const u = T.units[Math.min(T.u, T.units.length - 1)];
   const p = pdfVoicePage();
   const pg = pdfPageEl(p);
@@ -3816,7 +3893,7 @@ async function setPdfMode(on){
   if (!ok){ btn.hidden = !S.pdf; return; }
   pdfWords();
   document.body.classList.add('pdf-mode');
-  $('#rAaBtn').title = 'Zoom and page colors';
+  $('#rAaBtn').title = 'Zoom, page colors and follow voice';
   btn.dataset.v = 'pdf';
   $('#pdfTx').hidden = false;
   $('#rSize').textContent = Math.round(PV.zoom * 100) + '%';
@@ -3824,6 +3901,7 @@ async function setPdfMode(on){
   else pdfGoto(pdfVoiceActive() ? pdfVoicePage() : pdfPageOf(at));
   pdfEl.focus({preventScroll:true});
   requestAnimationFrame(pdfProgress);
+  setTimeout(pdfFollow, 400);
 }
 
 $('#pdfBtn').onclick = e => {
@@ -4635,6 +4713,7 @@ function ttsWant(i){
 
 function ttsMark(si){
   if (T.cur === si) return;
+  queueMicrotask(pdfFollow);
   const prev = T.sp[T.cur], el = T.sp[si];
   const sc = rEls.scroll, v = sc.getBoundingClientRect();
   const split = inPdf() && document.body.classList.contains('pdf-split');
@@ -4706,6 +4785,7 @@ async function ttsStart(from){
   if (from != null) T.u = from;
   else if (S.lu != null && S.ln === T.units.length && S.lu < T.units.length) T.u = S.lu;
   T.state = 'loading';
+  PF.paused = false;
   T.pct = T.ready && T.worker ? 55 : 0;
   ttsUi();
   let pf = T.pct;
@@ -4760,6 +4840,7 @@ function ttsStop(){
   T.cache.clear(); T.asked.clear(); T.waiting = -1;
   if (T.sp[T.cur]) T.sp[T.cur].classList.remove('on');
   T.cur = -1;
+  pfClear();
   if (was !== 'idle' || document.body.classList.contains('tts-active')) ttsUi();
 }
 
