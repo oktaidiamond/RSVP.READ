@@ -3986,11 +3986,52 @@ function pfSide(hit){
   if (b.l > v.x + v.w - 20) return 'right';
   return '';
 }
+function pfCols(g){
+  if (g._cols) return g._cols;
+  const tl = g.querySelector('.pdf-tl'), W = g.offsetWidth;
+  if (!tl || !W) return null;
+  const gb = g.getBoundingClientRect(), N = 200, bin = new Array(N).fill(0);
+  let n = 0;
+  tl.querySelectorAll('span').forEach(e => {
+    if (!(e.textContent || '').trim()) return;
+    const r = e.getBoundingClientRect();
+    if (r.width < 1) return;
+    const a = Math.max(0, Math.floor((r.left - gb.left) / gb.width * N)), z = Math.min(N - 1, Math.floor((r.right - gb.left) / gb.width * N));
+    for (let i = a; i <= z; i++) bin[i]++;
+    n++;
+  });
+  if (n < 5) return null;
+  const cols = [];
+  let i = 0;
+  while (i < N){
+    if (!bin[i]){ i++; continue; }
+    let j = i;
+    while (j + 1 < N && (bin[j + 1] || bin.slice(j + 1, j + 5).some(Boolean))) j++;
+    cols.push({a:i / N, z:(j + 1) / N});
+    i = j + 1;
+  }
+  return g._cols = cols;
+}
+function pfCol(g, b){
+  const cols = pfCols(g);
+  if (!cols || !cols.length) return null;
+  const W = g.offsetWidth, cs = cols.map(c => ({l:g.offsetLeft + c.a * W, r:g.offsetLeft + c.z * W}));
+  const hit = cs.filter(c => c.r > b.l && c.l < b.r);
+  if (!hit.length) return null;
+  return {l:Math.min(b.l, ...hit.map(c => c.l)), r:Math.max(b.r, ...hit.map(c => c.r))};
+}
 function pfPlace(hit, jump){
   const b = pfBox(hit), v = pfView(), m = 32;
   let x = v.x, y = v.y;
   if (jump || b.t < v.y + m || b.b > v.y + v.h - m) y = b.b - b.t > v.h - 2 * m ? b.t - m : b.t - v.h * 0.3;
-  if (b.l < v.x + m || b.r > v.x + v.w - m) x = b.r - b.l > v.w - 2 * m ? b.l - m : b.r > v.x + v.w - m ? b.r - v.w + m : b.l - m;
+  if (b.l < v.x + m || b.r > v.x + v.w - m){
+    const c = pfCol(hit.pg, b) || {l:b.l, r:b.r};
+    if (c.r - c.l <= v.w - 2 * m) x = c.l < v.x + m ? c.l - m : c.r - v.w + m;
+    else {
+      const L = c.l - m, R = c.r - v.w + m, fits = s => b.l >= s + m - 1 && b.r <= s + v.w - m + 1;
+      x = fits(L) && fits(R) ? (Math.abs(L - v.x) < Math.abs(R - v.x) ? L : R) : fits(L) ? L : fits(R) ? R : pfBox({pg:hit.pg, rects:[hit.rects.reduce((a, r) => r.t < a.t - 0.2 || (Math.abs(r.t - a.t) <= 0.2 && r.l < a.l) ? r : a)]}).l < L + v.w - m ? L : R;
+    }
+  }
   x = Math.max(0, Math.round(x)); y = Math.max(0, Math.round(y));
   if (Math.abs(x - pdfEl.scrollLeft) < 2 && Math.abs(y - pdfEl.scrollTop) < 2) return;
   pfProgScroll({left:x, top:y, behavior:reduceMotion() ? 'auto' : 'smooth'});
@@ -4047,7 +4088,7 @@ setInterval(() => {
   if (!G || G.length < 2 || !PF.hit || PF.hit.u !== T.u || T.state !== 'playing' || !T.src || !inPdf()) return;
   const d = T.src.duration;
   if (!d || !isFinite(d)) return;
-  const f = T.src.currentTime / d, tot = G.reduce((a, x) => a + x.w, 0) || 1;
+  const f = Math.min(1, (T.src.currentTime + 0.5 * (T.src.playbackRate || 1)) / d), tot = G.reduce((a, x) => a + x.w, 0) || 1;
   let acc = 0, gi = 0;
   for (let k = 0; k < G.length; k++){ acc += G[k].w / tot; if (f < acc){ gi = k; break; } gi = k; }
   if (gi <= PF.gi) return;
