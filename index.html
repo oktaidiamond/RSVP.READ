@@ -402,16 +402,16 @@ body.tts-active .tts-skip{display:inline-flex}
 .pdf-view.tx-anim{transition:right .25s ease,bottom .25s ease}
 .pdf-view.tx-anim .pdf-page{transition:width .25s ease,height .25s ease}
 .pdf-page{position:relative;margin:0 auto 14px;background:#fff;border-radius:3px;box-shadow:0 2px 14px rgba(0,0,0,.35);overflow:hidden}
-.pdf-vh{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;opacity:.34;animation:pdfvh 3s ease-out forwards}
+.pdf-vh{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;opacity:.2;animation:pdfvh 3s ease-out forwards}
 .pdf-vh i{position:absolute;background:var(--accent);border-radius:3px}
 .pdf-vh.rm{animation-name:pdfvhr;animation-duration:1.8s}
-.pdf-vh.steady{animation:none;opacity:.3}
-@keyframes pdfvh{0%,62%{opacity:.34}100%{opacity:0}}
-@keyframes pdfvhr{0%,75%{opacity:.34}100%{opacity:0}}
+.pdf-vh.steady{animation:none;opacity:.2}
+@keyframes pdfvh{0%,62%{opacity:.2}100%{opacity:0}}
+@keyframes pdfvhr{0%,75%{opacity:.2}100%{opacity:0}}
 .pdf-tl{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;line-height:1}
 .pdf-tl span,.pdf-tl br{color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0 0}
 .pdf-tl br::selection{background:transparent}
-.pdf-tl ::selection{background:color-mix(in srgb,var(--accent) 35%,transparent);color:transparent}
+.pdf-tl ::selection{background:color-mix(in srgb,var(--accent) 40%,transparent);color:transparent}
 body.pdf-mode .pdf-page canvas{display:block;width:100%;height:100%}
 body.pdf-inv .pdf-page{background:#0d0d10}
 body.pdf-inv .pdf-page canvas{filter:invert(1) hue-rotate(180deg)}
@@ -421,11 +421,11 @@ body.pdf-mode #rAaPop .pdfrow{display:block}
 body.pdf-mode #rAaPop .tp-seg.pdfrow{display:grid}
 body.pdf-mode #rAaPop .seg2.pdfrow{display:grid}
 .recent-thumb{width:34px;height:46px;object-fit:cover;object-position:top;border-radius:4px;border:1px solid var(--border);background:#fff;flex:none}
-.ts.on{background:color-mix(in srgb,var(--accent) 22%,transparent);border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.ts.on{background:color-mix(in srgb,var(--accent) 20%,transparent);border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .ts{cursor:pointer;transition:background .12s;border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.ts:hover{background:color-mix(in srgb,var(--accent) 11%,transparent)}
+.ts:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
 body.selecting .ts:not(.on):hover{background:transparent}
-.ts.on:hover{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+.ts.on:hover{background:color-mix(in srgb,var(--accent) 20%,transparent)}
 .read-controls .dropdown{flex:0 0 168px;min-width:0}
 body.focus .focus-controls .dropdown{flex:0 0 168px;min-width:0}
 .bv-btn{position:relative;width:34px;padding:0}
@@ -483,7 +483,7 @@ body.toc-open .toc{transform:none;box-shadow:var(--shadow)}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
 .lk-explain{margin-top:10px;width:100%;flex:none}
 body{-webkit-user-select:none;user-select:none}
-::selection{background:color-mix(in srgb,var(--accent) 35%,transparent)}
+::selection{background:color-mix(in srgb,var(--accent) 40%,transparent)}
 :root{color-scheme:dark}
 :root:has(body.light-mode){color-scheme:light}
 textarea,input{caret-color:var(--accent)}
@@ -3719,8 +3719,14 @@ function pdfAlignX(hay, start, end, need){
     }
     M.push(r.slice());
   }
+  if (M.length){
+    const f = M[0], lead = f[2];
+    if (lead > 0 && lead <= 24 && f[0] - lead >= 0 && f[0] > 30) f[0] = Math.max(Math.max(0, start), f[0] - lead);
+    const l = M[M.length - 1], tail = need.length - 1 - l[3];
+    if (tail > 0 && tail <= 24 && hay.length - 1 - l[1] > tail + 15) l[1] = Math.min(hay.length - 1, l[1] + tail);
+  }
   const ranges = M.filter(r => r[1] - r[0] >= 3 || M.length === 1).map(r => [r[0], r[1]]);
-  return {ranges, count, j};
+  return {ranges, count, j, M};
 }
 function pdfAlign(hay, start, end, need){ return pdfAlignX(hay, start, end, need).ranges; }
 function pdfRects(pg, H, start, end, need){
@@ -3728,12 +3734,31 @@ function pdfRects(pg, H, start, end, need){
   const rects = [];
   const pr = pg.getBoundingClientRect();
   const ranges = Array.isArray(need) ? need : need ? pdfAlign(H.hay, start, end, need) : [[start, end]];
+  const OPEN = /[“"'‘(\[«¿¡]/, CLOSE = /[.,;:!?'"’”)\]»…]/;
+  const fs = ranges.length ? at[ranges[0][0]][0] : -1, fe = ranges.length ? at[ranges[ranges.length - 1][1]][0] : -1;
+  let fa = ranges.length ? at[ranges[0][0]][1] : 0, fb = ranges.length ? at[ranges[ranges.length - 1][1]][1] + 1 : 0;
+  if (fs >= 0){ const d = spans[fs].firstChild.data; while (fa > 0 && OPEN.test(d[fa - 1])) fa--; }
+  if (fe >= 0){ const d = spans[fe].firstChild.data; while (fb < d.length && CLOSE.test(d[fb])) fb++; }
+  let tailSpan = -1;
+  if (fe >= 0 && fb >= spans[fe].firstChild.data.length && spans[fe + 1]){
+    const d2 = spans[fe + 1].firstChild.data;
+    let k = 0; while (k < d2.length && CLOSE.test(d2[k])) k++;
+    if (k){ const q1 = spans[fe].getBoundingClientRect(), q2 = spans[fe + 1].getBoundingClientRect(); if (Math.abs(q1.top - q2.top) < q1.height * 0.6 && q2.left - q1.right < q1.height) tailSpan = k; }
+  }
   for (const [rs, re] of ranges) for (let i = at[rs][0]; i <= at[re][0]; i++){
     const node = spans[i].firstChild;
-    const a = i === at[rs][0] ? at[rs][1] : 0;
-    const b = i === at[re][0] ? at[re][1] + 1 : node.data.length;
+    let a = i === at[rs][0] ? at[rs][1] : 0;
+    let b = i === at[re][0] ? at[re][1] + 1 : node.data.length;
+    if (rs === ranges[0][0] && i === fs) a = Math.min(a, fa);
+    if (re === ranges[ranges.length - 1][1] && i === fe) b = Math.max(b, fb);
     const r = document.createRange();
     r.setStart(node, a); r.setEnd(node, Math.max(a, b));
+    const q = r.getBoundingClientRect();
+    if (q.width > 0 && q.height > 0) rects.push({l:q.left - pr.left, t:q.top - pr.top, w:q.width, h:q.height});
+  }
+  if (tailSpan > 0){
+    const r = document.createRange(), nd = spans[fe + 1].firstChild;
+    r.setStart(nd, 0); r.setEnd(nd, tailSpan);
     const q = r.getBoundingClientRect();
     if (q.width > 0 && q.height > 0) rects.push({l:q.left - pr.left, t:q.top - pr.top, w:q.width, h:q.height});
   }
@@ -3779,9 +3804,37 @@ function pdfLocate(pg, chunk){
   }
   if (!best || !best.A.ranges.length || best.A.count < Math.max(12, Math.min(best.sub.length, hay.length - Math.max(0, best.c)) * 0.45)) return null;
   const last = best.A.ranges[best.A.ranges.length - 1][1];
-  const cut = best.c < -2 ? 'start' : best.A.j < best.sub.length - 12 && last >= hay.length - 40 ? 'end' : '';
+  const firstJ = best.A.M && best.A.M.length ? best.A.M[0][2] : 0;
+  const lastJ = best.A.M && best.A.M.length ? best.A.M[best.A.M.length - 1][3] : best.A.j - 1;
+  const remN = best.sub.length - 1 - lastJ;
+  const cut = best.c < -2 ? 'start' : remN >= 3 && last >= hay.length - 40 ? 'end' : '';
   const out = pdfRects(pg, H, 0, 0, best.A.ranges);
-  if (out){ out.cut = cut; out.cov = cut === 'end' ? best.A.j / need.length : cut === 'start' ? best.sub.length / need.length : 1; }
+  if (out){
+    out.cut = cut;
+    out.cov = cut === 'end' ? (lastJ + 1) / need.length : cut === 'start' ? best.sub.length / need.length : 1;
+    if (cut === 'end') out.rem = best.sub.slice(lastJ + 1);
+    if (cut === 'start') out.head = need.slice(0, -best.c);
+  }
+  return out;
+}
+function pdfLocateSub(pg, chunk, mode, sub){
+  const H = pdfHay(pg);
+  if (!H || !sub || sub.length < 3) return null;
+  const hay = H.hay, need = ptNorm(chunk), K = Math.min(16, sub.length);
+  let k = -1;
+  if (mode === 'rest'){
+    const i = hay.indexOf(sub.slice(0, K));
+    if (i >= 0 && i < 400) k = i;
+    else if (sub.length > K){ const t = hay.indexOf(sub.slice(-K)); if (t >= 0 && t < 400 + sub.length) k = Math.max(0, t - (sub.length - K)); }
+  } else {
+    const t = hay.lastIndexOf(sub.slice(-K));
+    if (t >= 0 && t > hay.length - 400 - sub.length) k = Math.max(0, t - (sub.length - K));
+  }
+  if (k < 0) return null;
+  const A = pdfAlignX(hay, k, Math.min(hay.length - 1, k + Math.floor(sub.length * 1.5) + 40), sub);
+  if (!A.ranges.length || A.count < Math.min(sub.length, Math.max(3, sub.length * 0.5))) return null;
+  const out = pdfRects(pg, H, 0, 0, A.ranges);
+  if (out) out.frac = sub.length / need.length;
   return out;
 }
 function pdfLocatePart(pg, chunk, mode){
@@ -3851,19 +3904,20 @@ async function pdfLocateNear(p, text, wait){
     const hit = {pg:el, rects:r, extra:[]};
     const dir = r.cut === 'end' ? 1 : r.cut === 'start' ? -1 : 0;
     if (dir){
-      const nt = ptNorm(text), key = dir > 0 ? nt.slice(-20) : nt.slice(0, 20);
+      const nt = ptNorm(text), sub = dir > 0 ? r.rem : r.head;
+      const key = sub ? (dir > 0 ? sub.slice(0, 16) : sub.slice(-16)) : dir > 0 ? nt.slice(-20) : nt.slice(0, 20);
       for (let d = 1; d <= 3; d++){
         const nq = q + dir * d;
         if (nq < 1 || nq > PV.n) break;
         const nel = pdfPageEl(nq);
         if (!nel) break;
-        if (PV.pt && PV.pt[nq - 1] && key.length >= 12 && !PV.pt[nq - 1].includes(key)) continue;
+        if (PV.pt && PV.pt[nq - 1] && key.length >= 3 && !PV.pt[nq - 1].includes(key)) continue;
         if (!nel._done && wait) for (let k = 0; k < 30 && !nel._done; k++) await new Promise(r => setTimeout(r, 50));
         if (nel._done){
           let x = null;
-          try { x = pdfLocatePart(nel, text, dir > 0 ? 'rest' : 'head'); } catch { x = null; }
+          try { x = (sub && pdfLocateSub(nel, text, dir > 0 ? 'rest' : 'head', sub)) || pdfLocatePart(nel, text, dir > 0 ? 'rest' : 'head'); } catch { x = null; }
           if (x){ hit.extra.push({pg:nel, rects:x}); break; }
-        } else { hit.extra.push({pg:nel, rects:null, text, mode:dir > 0 ? 'rest' : 'head'}); break; }
+        } else { hit.extra.push({pg:nel, rects:null, text, sub, mode:dir > 0 ? 'rest' : 'head'}); break; }
       }
     }
     return hit;
@@ -3960,7 +4014,7 @@ function pfGroups(h){
   prim.forEach(x => x.w = x.w / pw * cov);
   const ex = [];
   (h.extra || []).forEach(x => {
-    if (!x.rects){ ex.push({pg:x.pg, rects:null, w:1 - cov, text:x.text, mode:x.mode}); return; }
+    if (!x.rects){ ex.push({pg:x.pg, rects:null, w:1 - cov, text:x.text, sub:x.sub, mode:x.mode}); return; }
     const parts = pfSplit(x.rects).map(rs => ({pg:x.pg, rects:rs, w:rs.reduce((a, r) => a + r.w, 0)}));
     const t = parts.reduce((a, y) => a + y.w, 0) || 1;
     parts.forEach(y => { y.w = y.w / t * (1 - cov); ex.push(y); });
@@ -3978,7 +4032,7 @@ async function pfRefine(div){
   const gr = G.find(x => !x.rects && x.pg === div);
   if (!gr) return;
   let x = null;
-  try { x = pdfLocatePart(div, gr.text, gr.mode); } catch { x = null; }
+  try { x = (gr.sub && pdfLocateSub(div, gr.text, gr.mode, gr.sub)) || pdfLocatePart(div, gr.text, gr.mode); } catch { x = null; }
   if (!x || PF.groups !== G) return;
   gr.rects = x;
   if (PF.hl && pdfVoiceActive()) pdfHl(div, x, 'pdf-vh steady');
