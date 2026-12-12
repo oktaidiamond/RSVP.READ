@@ -4387,7 +4387,7 @@ async function setPdfMode(on){
     $('#pdfTx').hidden = true;
     $('#rSize').textContent = S.rsize + 'px';
     PV.drag = null;
-    if (was){ R.cur = -2; updateReadProgress(); rEls.scroll.focus({preventScroll:true}); }
+    if (was){ R.cur = -2; updateReadProgress(); rEls.scroll.focus({preventScroll:true}); if (T.state !== 'idle' && T.sp[T.cur]) requestAnimationFrame(() => readScrollTo(() => readVoiceTop(0.25), false)); }
     return;
   }
   if (!S.pdf) return;
@@ -4489,8 +4489,7 @@ function pdfTxApply(){
   if (PV.doc) pdfLayout();
   requestAnimationFrame(txBarUpdate);
   if (on && T.cur >= 0){
-    const el = T.sp[T.cur], sc = rEls.scroll, rs = el && el.getClientRects();
-    if (rs && rs.length) sc.scrollTo({top:sc.scrollTop + rs[0].top - sc.getBoundingClientRect().top - sc.clientHeight * 0.25});
+    readScrollTo(() => readVoiceTop(0.25), false);
   }
 }
 $('#pdfTx').onclick = pdfTxToggle;
@@ -5200,14 +5199,34 @@ function txSync(){
     txSyncEl.style.bottom = '118px';
   }
 }
-txSyncEl.querySelector('button').onclick = () => {
+function readScrollTo(aim, smooth){
+  const sc = rEls.scroll;
+  const target = () => { const t = aim(); return t == null ? null : Math.max(0, Math.min(sc.scrollHeight - sc.clientHeight, t)); };
+  let t = target();
+  if (t == null) return;
+  if (!smooth || reduceMotion() || Math.abs(t - sc.scrollTop) > sc.clientHeight * 1.5){
+    let n = 0;
+    sc.scrollTop = t;
+    const fix = () => { const u = target(); if (u != null && Math.abs(u - sc.scrollTop) > 2 && n++ < 8){ sc.scrollTop = u; requestAnimationFrame(fix); } };
+    requestAnimationFrame(fix);
+    return;
+  }
+  sc.scrollTo({top:t, behavior:'smooth'});
+  let tries = 0;
+  const done = () => { const u = target(); if (u != null && Math.abs(u - sc.scrollTop) > 4 && tries++ < 2){ sc.scrollTo({top:u, behavior:'smooth'}); sc.addEventListener('scrollend', done, {once:true}); } };
+  sc.addEventListener('scrollend', done, {once:true});
+}
+function readVoiceTop(frac){
   const el = T.sp[T.cur];
-  if (!el) return;
-  const {sc, split, v, vh} = txSyncPlace(el);
+  if (!el) return null;
+  const {sc, v, vh} = txSyncPlace(el);
   const rs = el.getClientRects();
-  if (!rs.length) return;
-  const top = rs[0].top - v.top;
-  sc.scrollTo({top:sc.scrollTop + top - vh * (split ? 0.35 : 0.25), behavior:reduceMotion() ? 'auto' : 'smooth'});
+  return rs.length ? sc.scrollTop + rs[0].top - v.top - vh * frac : null;
+}
+txSyncEl.querySelector('button').onclick = () => {
+  if (!T.sp[T.cur]) return;
+  const split = inPdf() && document.body.classList.contains('pdf-split');
+  readScrollTo(() => readVoiceTop(split ? 0.35 : 0.25), true);
 };
 new MutationObserver(txSync).observe(document.body, {attributes:true, attributeFilter:['class']});
 let txSyncRaf = 0;
@@ -5277,7 +5296,7 @@ function wavUrl(samples, rate){
 
 function ttsTrim(){
   T.cache.forEach((url, id) => {
-    if (id < T.u - 10 || id > T.u + 3){ URL.revokeObjectURL(url); T.cache.delete(id); }
+    if ((id < T.u - 10 || id > T.u + 3) && !(T.ended && id <= 1)){ URL.revokeObjectURL(url); T.cache.delete(id); }
   });
 }
 
@@ -5305,7 +5324,7 @@ function ttsGot(m){
 }
 
 function ttsWant(i){
-  if (i < 0 || i >= T.units.length || T.cache.has(i) || T.asked.has(i)) return;
+  if (!T.worker || i < 0 || i >= T.units.length || T.cache.has(i) || T.asked.has(i)) return;
   T.asked.add(i);
   T.worker.postMessage({type:'gen', id:i, epoch:T.epoch, text:T.units[i].t, voice:T.voice, speed:1});
 }
@@ -5327,9 +5346,7 @@ function ttsMark(si){
   if (!following || !rs.length){ txSync(); return; }
   const top = rs[0].top - v.top, bottom = rs[rs.length - 1].bottom - v.top;
   const tall = bottom - top > vh * 0.6;
-  if (top > vh * 0.6 || bottom > vh || top < 24){
-    sc.scrollTo({top:sc.scrollTop + top - (tall ? 36 : vh * (split ? 0.35 : 0.25)), behavior:reduceMotion() ? 'auto' : 'smooth'});
-  }
+  if (top > vh * 0.6 || bottom > vh || top < 24) readScrollTo(() => readVoiceTop(tall ? 36 / vh : split ? 0.35 : 0.25), true);
 }
 
 function ttsPlay(i){
@@ -5339,6 +5356,7 @@ function ttsPlay(i){
     T.u = T.units.length - 1;
     $('#spBtn').classList.remove('boost');
     ttsUi();
+    ttsWant(0); ttsWant(1);
     return;
   }
   T.u = i;
@@ -5353,12 +5371,16 @@ function ttsPlay(i){
   if (!url){
     T.waiting = i;
     clearTimeout(T.bufT);
-    T.bufT = setTimeout(() => { if (T.waiting === i && T.state === 'playing' && !T.buf){ T.buf = true; ttsUi(); } }, 300);
+    T.bufT = setTimeout(() => { if (T.waiting === i && T.state === 'playing' && !T.buf){ T.buf = true; T.bufAt = performance.now(); ttsUi(); } }, 400);
     return;
   }
   T.waiting = -1;
   clearTimeout(T.bufT);
-  if (T.buf){ T.buf = false; ttsUi(); }
+  if (T.buf){
+    const left = 400 - (performance.now() - (T.bufAt || 0));
+    if (left > 0) T.bufT = setTimeout(() => { if (T.buf && T.waiting < 0){ T.buf = false; ttsUi(); } }, left);
+    else { T.buf = false; ttsUi(); }
+  }
   const a = new Audio(url);
   a.preservesPitch = true;
   a.playbackRate = ttsRate();
