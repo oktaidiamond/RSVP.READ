@@ -758,7 +758,7 @@ try{const t=JSON.parse(localStorage.getItem('rsvp-theme')||'{}');if(t.light)docu
   <div class="hint hint-read" id="hintRead"></div>
 </div>
 <div class="lookup" id="lookup">
-  <div class="lk-head"><b class="lk-word" id="lkWord"></b><span class="lk-acts"><button class="btn sm tts-ui" id="lkSpeak" title="Pronounce"></button><button class="btn sm" id="lkSearch" title="Search Google"><svg class="ic"><use href="#ic-search"/></svg></button><button class="btn sm icon-only" id="lkCopy" title="Copy"><svg class="ic"><use href="#ic-copy"/></svg></button></span></div>
+  <div class="lk-head"><b class="lk-word" id="lkWord"></b><span class="lk-acts"><button class="btn sm icon-only tts-ui" id="lkFrom" title="Listen from here"><svg class="ic"><use href="#ic-play"/></svg></button><button class="btn sm tts-ui" id="lkSpeak" title="Pronounce"></button><button class="btn sm" id="lkSearch" title="Search Google"><svg class="ic"><use href="#ic-search"/></svg></button><button class="btn sm icon-only" id="lkCopy" title="Copy"><svg class="ic"><use href="#ic-copy"/></svg></button></span></div>
   <div class="lk-body" id="lkBody"><div class="lk-dict" id="lkDict"></div>
   <div class="lk-ai" id="lkAi"></div></div>
   <button class="btn ai sm lk-explain" id="lkExplain"><svg class="ic"><use href="#ic-ai"/></svg> Ask AI</button>
@@ -4435,9 +4435,28 @@ $('#pdfSync').onclick = pdfJumpVoice;
   d.addEventListener('pointercancel', end);
   window.addEventListener('resize', () => { if (PV.txw){ setTxw(PV.txw); if (PV.doc) pdfLayout(); } });
 })();
+function pdfHold(ms){
+  const end = performance.now() + ms;
+  if (PV.hold2){ PV.hold2.end = end; return; }
+  const v = pdfEl.getBoundingClientRect(), cy = v.top + pdfEl.clientHeight / 2, cx = v.left + pdfEl.clientWidth / 2;
+  let pg = null;
+  for (const d of pdfEl.children){ const r = d.getBoundingClientRect(); if (r.bottom >= cy){ pg = d; break; } }
+  if (!pg) return;
+  const r = pg.getBoundingClientRect();
+  const h = {pg, fy:(cy - r.top) / r.height, fx:(cx - r.left) / r.width, oy:cy - v.top, ox:cx - v.left, end};
+  PV.hold2 = h;
+  const step = () => {
+    if (PV.hold2 !== h) return;
+    pdfEl.scrollTop = h.pg.offsetTop + h.fy * h.pg.offsetHeight - h.oy;
+    pdfEl.scrollLeft = h.pg.offsetLeft + h.fx * h.pg.offsetWidth - h.ox;
+    if (performance.now() < h.end) requestAnimationFrame(step); else PV.hold2 = null;
+  };
+  step();
+}
 let txAnim = 0;
 function pdfTxToggle(){
   if (txAnim) return;
+  if (PV.doc && inPdf()) pdfHold(520);
   if (document.body.classList.contains('pdf-split') && inPdf() && !reduceMotion()){
     document.body.classList.add('tx-out', 'tx-anim');
     pdfEl.classList.add('tx-anim');
@@ -4451,6 +4470,7 @@ function pdfTxToggle(){
 }
 function pdfTxApply(){
   PV.noSplit = false;
+  if (PV.doc && inPdf()) pdfHold(360);
   if (!reduceMotion()){
     pdfEl.classList.add('tx-anim');
     document.body.classList.add('tx-anim');
@@ -4692,6 +4712,8 @@ function openLookup(range, text){
   lkEls.dict.innerHTML = '';
   lkEls.ai.innerHTML = '';
   lkEls.explain.hidden = false;
+  LK.u = lkUnit(range);
+  $('#lkFrom').hidden = LK.u < 0;
   lkEls.box.classList.add('show');
   placeLookup();
   runLookup(text);
@@ -4960,6 +4982,58 @@ function lkPlayNext(){
   a.play().catch(() => lkSpeakStop());
 }
 $('#lkSpeak').onclick = lkSpeak;
+function lkUnit(range){
+  if (!range || !T.units.length) return -1;
+  const n = range.startContainer, el = n.nodeType === 3 ? n.parentElement : n;
+  if (!el) return -1;
+  const sentStart = u => u < 0 ? -1 : T.units.findIndex(x => x.s === T.units[u].s);
+  const ts = el.closest && el.closest('.ts');
+  if (ts){ const si = T.sp.indexOf(ts); return si < 0 ? -1 : T.units.findIndex(x => x.s >= si); }
+  const pg = el.closest && el.closest('.pdf-page');
+  if (!pg || n.nodeType !== 3) return -1;
+  const H = pdfHay(pg);
+  if (!H) return -1;
+  const si = H.spans.indexOf(el);
+  let k = H.at.findIndex(a => a[0] > si || a[0] === si && a[1] >= range.startOffset);
+  if (k < 0) return -1;
+  if (LK.nu !== T.units){
+    let N = '';
+    const st = [];
+    T.units.forEach(x => { st.push(N.length); N += ptNorm(x.t); });
+    LK.nu = T.units; LK.N = N; LK.st = st;
+  }
+  const up = pdfUnitPages(), p = +pg.dataset.p;
+  for (let k0 = k; k0 < H.hay.length; k0 += 24){
+    const key = H.hay.slice(k0, k0 + 48);
+    let best = -1, bd = Infinity;
+    for (const off of [0, 8, 16, 24]){
+      const q = key.substr(off, 16);
+      if (q.length < 10) continue;
+      for (let i = LK.N.indexOf(q); i >= 0; i = LK.N.indexOf(q, i + 1)){
+        const pos = Math.max(0, i - off);
+        let lo = 0, hi = LK.st.length - 1;
+        while (lo < hi){ const m = (lo + hi + 1) >> 1; if (LK.st[m] <= pos) lo = m; else hi = m - 1; }
+        const dd = Math.abs((up[lo] || p) - p);
+        if (dd < bd){ bd = dd; best = lo; }
+      }
+      if (best >= 0 && bd <= 1) break;
+    }
+    if (best >= 0 && bd <= 2) return sentStart(best);
+  }
+  for (let u = 0; u < T.units.length; u++) if ((up[u] || 0) > p) return sentStart(u);
+  return -1;
+}
+$('#lkFrom').onclick = () => {
+  if (ttsBlocked()) return;
+  const u = LK.u;
+  if (u < 0) return;
+  closeLookup();
+  try { window.getSelection().removeAllRanges(); } catch {}
+  PF.paused = false;
+  if (T.state === 'idle') ttsStart(u);
+  else if (T.state === 'loading'){ T.u = u; S.lu = u; S.ln = T.units.length; ttsMark(T.units[u].s); }
+  else ttsJump(u, true, false);
+};
 lkSpeakUi();
 
 
