@@ -680,6 +680,7 @@ try{const t=JSON.parse(localStorage.getItem('rsvp-theme')||'{}');if(t.light)docu
           <button class="btn primary block" id="uploadLoad"><svg class="ic"><use href="#ic-play"/></svg> Load Text into Reader</button>
           <button class="btn block" id="uploadFix"><svg class="ic"><use href="#ic-text"/></svg> Fix spelling</button>
           <button class="btn ai block" id="uploadClean"><svg class="ic"><use href="#ic-ai"/></svg> Clean with AI</button>
+          <button class="btn xai block" id="xaiResume" hidden><svg class="ic"><use href="#ic-ai"/></svg> <span></span></button>
           <div id="scanBox">
             <button class="btn sc block" id="scanText"><svg class="ic"><use href="#ic-doc"/></svg> Extract text</button>
             <button class="btn sc block" id="scanOcr"><svg class="ic"><use href="#ic-scan"/></svg> Extract with OCR</button>
@@ -2087,7 +2088,7 @@ async function handleFile(file, direct){
   $('#uploadActions').classList.remove('show', 'scan', 'kt', 'ko', 'aid');
   $('#xaiKeyRow').hidden = true;
   const name = file.name;
-  U.pdfBytes = null; U.scanPdf = null; U.job++;
+  U.pdfBytes = null; U.scanPdf = null; U.job++; U.xaiPart = null; xaiResumeUi();
   const job = U.job;
   if (box._ctrl) box._ctrl.abort();
   const isPdf = /\.pdf$/i.test(name) || file.type === 'application/pdf';
@@ -2312,7 +2313,7 @@ function scanDone(text, msg, clean, type = 'ok'){
   setStatus($('#uploadStatus'), {text:msg || `Extracted ${fmtNum(tokenize(text).flat().length)} words`, progress:1, type});
 }
 const scanBusy = on => {
-  [$('#scanText'), $('#scanOcr'), $('#scanAi'), $('#xaiKeySave')].forEach(b => b.disabled = on);
+  [$('#scanText'), $('#scanOcr'), $('#scanAi'), $('#xaiKeySave'), $('#xaiResume')].forEach(b => b.disabled = on);
 };
 $('#scanText').onclick = () => { $('#xaiKeyRow').hidden = true; handleFile(U.file, true); };
 $('#scanOcr').onclick = async () => {
@@ -2412,17 +2413,17 @@ async function xaiPageBlob(page){
 const claudeErr = e => e && e.code === 'rate_limited' ? new Error('Rate limited, wait a moment and try again')
   : e && e.code === 'not_granted' ? new Error('AI access wasn’t granted')
   : e;
-async function xaiClaudeRun(box, sig, done, note){
+async function xaiClaudeRun(box, sig, done, from){
   const sample = await window.claude.use('sample');
   if (!sample) throw new Error('AI isn’t available in this view');
   let per = 5;
   try { const lim = await sample.limits(); per = Math.max(1, Math.min(per, lim && lim.images ? lim.images.maxCount : 1)); } catch { per = 1; }
   const pdf = await pdfjsLib.getDocument({data:U.pdfBytes.slice(), isEvalSupported:false, disableFontFace:true}).promise;
   const total = pdf.numPages;
-  const n = Math.ceil(total / per);
-  for (let c = 0; c < n; c++){
+  const n = Math.ceil((total - from) / per);
+  for (let c = 0, a = from; a < total; c++, a += per){
     if (sig.aborted) throw new DOMException('Cancelled', 'AbortError');
-    const a = c * per, b = Math.min(total, a + per);
+    const b = Math.min(total, a + per);
     setStatus(box, {text:`Extracting with AI · chunk ${c + 1} of ${n} (pages ${a + 1}–${b})`, progress:c / n});
     const blobs = [];
     for (let p = a + 1; p <= b; p++){
@@ -2442,22 +2443,30 @@ async function xaiClaudeRun(box, sig, done, note){
     done.push({t:r.text.trim(), to:b});
   }
 }
-async function xaiRun(){
+function xaiResumeUi(){
+  const r = $('#xaiResume');
+  r.hidden = !U.xaiPart;
+  if (U.xaiPart) r.querySelector('span').textContent = "Continue extraction";
+}
+async function xaiRun(resume){
   const box = $('#uploadStatus'), job = U.job;
   scanBusy(true);
   const sig = jobBegin(box);
-  const done = [];
+  const done = resume && U.xaiPart ? U.xaiPart.done.slice() : [];
+  const from = done.length ? done[done.length - 1].to : 0;
+  U.xaiPart = null;
+  xaiResumeUi();
   let retried = false;
   try {
     setStatus(box, {text:'Preparing PDF…', progress:0});
-    if (claudeOn()) await xaiClaudeRun(box, sig, done);
+    if (claudeOn()) await xaiClaudeRun(box, sig, done, from);
     else {
     await xaiSlicer();
     const src = await PDFLib.PDFDocument.load(U.pdfBytes, {ignoreEncryption:true});
     const total = src.getPageCount();
-    const n = Math.ceil(total / XAI_CHUNK);
-    for (let c = 0; c < n; c++){
-      const a = c * XAI_CHUNK, b = Math.min(total, a + XAI_CHUNK);
+    const n = Math.ceil((total - from) / XAI_CHUNK);
+    for (let c = 0, a = from; a < total; c++, a += XAI_CHUNK){
+      const b = Math.min(total, a + XAI_CHUNK);
       const line = `Extracting with AI · chunk ${c + 1} of ${n} (pages ${a + 1}–${b})${retried ? ' · retried after rate limit' : ''}`;
       setStatus(box, {text:line, progress:c / n});
       const part = await PDFLib.PDFDocument.create();
@@ -2473,12 +2482,17 @@ async function xaiRun(){
     if (job !== U.job){ jobEnd(box, sig); scanBusy(false); return; }
     const kept = done.length ? ` · kept pages 1–${done[done.length - 1].to}` : '';
     const why = e && e.name === 'AbortError' ? 'AI extraction canceled' : `AI extraction failed: ${(e && e.message) || e}${e && e.code ? ` (${e.code})` : ''}`;
-    if (done.length) scanDone(fxPunct(xaiJoin(done.map(d => d.t))).text, why + kept, true, 'err');
+    if (done.length){
+      scanDone(fxPunct(xaiJoin(done.map(d => d.t))).text, why + kept, true, 'err');
+      U.xaiPart = {done, to:done[done.length - 1].to};
+      xaiResumeUi();
+    }
     else setStatus(box, e && e.name === 'AbortError' ? {text:why} : {text:why, type:'err'});
   }
   jobEnd(box, sig);
   scanBusy(false);
 }
+$('#xaiResume').onclick = () => { if (U.xaiPart) xaiRun(true); };
 $('#scanAi').onclick = () => {
   if (claudeOn() || xaiKey()) { $('#xaiKeyRow').hidden = true; xaiRun(); return; }
   $('#xaiKeyRow').hidden = false;
