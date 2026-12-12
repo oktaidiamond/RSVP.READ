@@ -3739,26 +3739,30 @@ function pdfAlignX(hay, start, end, need){
   return {ranges, count, j, M};
 }
 function pdfAlign(hay, start, end, need){ return pdfAlignX(hay, start, end, need).ranges; }
-function pdfInkEnd(pg, pr, ln){
+function pdfInkEnd(pg, pr, ln, pw, nl, nw){
   const cv = pg.querySelector('canvas');
   if (!cv || !cv.width || !pr.width) return;
   const sx = cv.width / pr.width, sy = cv.height / pr.height;
-  const x0 = Math.max(0, Math.floor((ln.l + ln.w - 3) * sx)), span = Math.ceil(ln.h * 0.6 * sx) + 4;
-  const y0 = Math.max(0, Math.floor((ln.t + ln.h * 0.1) * sy)), hh = Math.max(1, Math.floor(ln.h * 0.85 * sy));
-  if (x0 + span > cv.width || y0 + hh > cv.height) return;
+  const endX = ln.l + ln.w;
+  const xa = Math.max(0, Math.floor((endX - pw - 2) * sx)), xb = Math.min(cv.width, Math.ceil((nl + nw * 0.6) * sx));
+  const y0 = Math.max(0, Math.floor((ln.t + ln.h * 0.1) * sy)), hh = Math.max(1, Math.floor(ln.h * 0.8 * sy));
+  const span = xb - xa;
+  if (span < 3 || y0 + hh > cv.height) return;
   let d;
-  try { d = cv.getContext('2d', {willReadFrequently:true}).getImageData(x0, y0, span, hh).data; } catch { return; }
-  const ink = c => { for (let y = 0; y < hh; y++){ const i = (y * span + c) * 4; if (d[i] + d[i + 1] + d[i + 2] < 600) return true; } return false; };
-  const gapMax = Math.max(1, Math.round(ln.h * 0.15 * sx));
-  let last = -1, gap = 0;
-  for (let c = 0; c < span; c++){
-    if (ink(c)){ last = c; gap = 0; }
-    else if (last >= 0 && ++gap > gapMax) break;
-    else if (last < 0 && c > Math.round(3 * sx) + gapMax) break;
+  try { d = cv.getContext('2d', {willReadFrequently:true}).getImageData(xa, y0, span, hh).data; } catch { return; }
+  const col = new Array(span).fill(0);
+  for (let c = 0; c < span; c++) for (let y = 0; y < hh; y++){ const i = (y * span + c) * 4, k = 765 - d[i] - d[i + 1] - d[i + 2]; if (k > col[c]) col[c] = k; }
+  const top = Math.max(...col);
+  if (top < 120) return;
+  let best = null, run = -1;
+  for (let c = 0; c <= span; c++){
+    const blank = c < span && col[c] < top * 0.25;
+    if (blank){ if (run < 0) run = c; }
+    else if (run >= 0){ if (run > 0 && c < span && (!best || c - run > best.w)) best = {s:run, w:c - run}; run = -1; }
   }
-  if (last < 0) return;
-  const right = (x0 + last + 1) / sx;
-  if (right > ln.l + ln.w) ln.w = right - ln.l;
+  if (!best || best.w < Math.max(1.5, 0.3 * (nl - endX)) * sx) return;
+  const right = (xa + best.s) / sx;
+  if (right > endX && right < nl + nw * 0.5) ln.w = right - ln.l;
 }
 function pdfRects(pg, H, start, end, need){
   const {at, spans} = H;
@@ -3815,7 +3819,17 @@ function pdfRects(pg, H, start, end, need){
     ln.l = l; ln.t = t; ln.w = rt - l; ln.h = bt - t;
   }
   const lastCh = fe >= 0 ? (tailSpan > 0 ? spans[fe + 1].firstChild.data[tailSpan - 1] : spans[fe].firstChild.data[fb - 1]) : '';
-  if (lines.length && lastCh && CLOSE.test(lastCh)) pdfInkEnd(pg, pr, lines[lines.length - 1]);
+  if (lines.length && lastCh && CLOSE.test(lastCh)){
+    const ln = lines[lines.length - 1], endX = ln.l + ln.w;
+    const sn = tailSpan > 0 ? spans[fe + 1] : spans[fe], from = tailSpan > 0 ? tailSpan : fb, dd = sn.firstChild.data;
+    const box = (node, i) => { const r = document.createRange(); r.setStart(node, i); r.setEnd(node, i + 1); return r.getBoundingClientRect(); };
+    const pq = from > 0 ? box(sn.firstChild, from - 1) : null;
+    let n = from; while (n < dd.length && /\s/.test(dd[n])) n++;
+    if (pq && n < dd.length){
+      const q = box(sn.firstChild, n), nl = q.left - pr.left;
+      if (q.width > 0 && nl > endX && Math.abs(q.top - pq.top) < pq.height * 0.6) pdfInkEnd(pg, pr, ln, pq.width, nl, q.width);
+    }
+  }
   let out = lines.map(r => ({l:r.l / pr.width * 100, t:r.t / pr.height * 100, w:r.w / pr.width * 100, h:r.h / pr.height * 100}));
   if (out.length > 1 && out[0].w < 1.2) out.shift();
   if (out.length > 1 && out[out.length - 1].w < 1.2) out.pop();
