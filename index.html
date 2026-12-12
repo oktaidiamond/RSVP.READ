@@ -2101,7 +2101,7 @@ async function handleFile(file, direct){
   }
   const isPdf = /\.pdf$/i.test(name) || file.type === 'application/pdf';
   const isTxt = /\.txt$/i.test(name) || file.type === 'text/plain';
-  if (!isPdf && !isTxt){ setStatus(box, {text:'Only .txt and .pdf files or saved books are supported', type:'err'}); return; }
+  if (!isPdf && !isTxt){ setStatus(box, {text:'Only .txt, .pdf, or saved book files are supported', type:'err'}); return; }
   const sig = jobBegin(box);
   try {
     let text, lines = null, scanned = false;
@@ -2947,7 +2947,7 @@ async function saveSource(en){
     let bin = '';
     for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
     const data = JSON.stringify({rsvp:1, data:btoa(bin)});
-    const name = (en.title.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'book') + '.rsvp.json';
+    const name = (en.title.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'book') + '.json';
     if (claudeOn()){
       const dl = await window.claude.use('downloads');
       if (!dl) throw 0;
