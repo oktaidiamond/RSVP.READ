@@ -130,6 +130,7 @@ body[data-accent=mono] .dd-item:not(.sel):not(:hover){color:var(--accent2)}
 .wpm-big small{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);margin-left:4px;letter-spacing:.1em}
 #wpmRange{margin-bottom:2px}
 button:focus-visible,[tabindex]:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:2px}
+.pdf-view:focus-visible,.read-scroll:focus-visible{outline:none}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:2px;background:var(--surface2);outline:none;margin:6px 0 14px;accent-color:var(--accent)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);border:2px solid var(--surface);box-shadow:0 0 0 1px var(--accent);cursor:pointer}
 input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--accent);border:2px solid var(--surface);cursor:pointer}
@@ -255,7 +256,7 @@ body.focus .focus-seek{display:block}
 .focus-bar{height:3px;border-radius:2px;background:var(--surface2);overflow:hidden;transition:transform .15s ease}
 .seek:hover .focus-bar,.seek.drag .focus-bar{transform:scaleY(1.6)}
 body.focus .focus-bar i,.focus-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2))}
-body.focus .focus-controls{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;transition:opacity .3s ease}
+body.focus .focus-controls{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;transition:opacity .25s,visibility 0s}
 body.focus .focus-controls .val{font-family:'DM Mono',monospace;font-size:12px;color:var(--muted);min-width:70px;text-align:center}
 body.focus .exit-focus{display:inline-flex}
 .focus-left{display:none}
@@ -348,6 +349,7 @@ body.pdf-mode.pdf-split .pdf-sync{right:var(--txw)}
 .seg[data-v=text] .seg-pill{transform:translateX(100%)}
 .seg.busy{opacity:.6;pointer-events:none}
 body.ui-hidden .transport,body.ui-hidden .focus-controls,body.ui-hidden .focus-seek,body.ui-hidden .focus-left,body.ui-hidden .read-dock,body.ui-hidden .read-left,body.ui-hidden .read-top,body.ui-hidden .tx-sync,body.ui-hidden .pdf-sync,body.ui-hidden .tx-bar,body.ui-hidden .hint{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .25s,visibility 0s .25s!important}
+.transport,.focus-controls,.focus-seek,.focus-left,.read-dock,.read-left,.read-top,.tx-sync,.pdf-sync,.tx-bar,.hint{transition:opacity .25s,visibility 0s}
 body.ui-hidden{--dockh:0px}
 body.ui-hidden:not(.pdf-split) .read-scroll{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 88%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 88%,transparent 100%)}
 body.focus .reader-inner{transition:transform .3s ease}
@@ -376,6 +378,8 @@ body.pdf-mode.pdf-split .read-col{padding:8vh 24px 55vh}
 body.pdf-mode.pdf-split .read-col{font-size:15px}
 body.pdf-mode.pdf-split .pdf-view{right:var(--txw)}
 body.pdf-mode.pdf-split.tx-out .pdf-view{right:0}
+body.pdf-mode.pdf-split.tx-out .pdf-sync{right:0}
+body.tx-anim .pdf-sync{transition:right .25s ease,bottom .25s ease,opacity .25s,visibility 0s}
 @keyframes txIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 @keyframes txOut{from{opacity:1;transform:none}to{opacity:0;transform:translateX(18px)}}
 @keyframes txInV{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
@@ -398,6 +402,7 @@ body.tts-active .tts-skip{display:inline-flex}
   body.pdf-mode.pdf-split.tx-out .pdf-view{bottom:var(--dockh,104px)}
   body.pdf-mode.pdf-split .pdf-sync{right:0}
   body.pdf-mode.pdf-split .pdf-sync.down,body.pdf-mode.pdf-split .pdf-sync.left,body.pdf-mode.pdf-split .pdf-sync.right{bottom:calc(45% + 12px)}
+  body.pdf-mode.pdf-split.tx-out .pdf-sync.down,body.pdf-mode.pdf-split.tx-out .pdf-sync.left,body.pdf-mode.pdf-split.tx-out .pdf-sync.right{bottom:118px}
 }
 .pdf-view.tx-anim{transition:right .25s ease,bottom .25s ease}
 .pdf-view.tx-anim .pdf-page{transition:width .25s ease,height .25s ease}
@@ -3526,7 +3531,7 @@ async function pdfOpen(){
     frag.appendChild(d);
   }
   pdfEl.appendChild(frag);
-  PV.io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? pdfRender(e.target) : pdfFree(e.target)), {root:pdfEl, rootMargin:'150% 0px'});
+  PV.io = new IntersectionObserver(es => { if (PV.hold) return; es.forEach(e => e.isIntersecting ? pdfRender(e.target) : pdfFree(e.target)); }, {root:pdfEl, rootMargin:'150% 0px'});
   [...pdfEl.children].forEach(d => PV.io.observe(d));
   return true;
 }
@@ -3680,7 +3685,7 @@ function pdfHay(pg){
   const tl = pg.querySelector('.pdf-tl');
   if (!tl) return null;
   const re = /[\p{L}\p{N}]/u;
-  const spans = [...tl.querySelectorAll('span')].filter(sp => sp.firstChild && sp.firstChild.nodeType === 3);
+  const spans = [...tl.querySelectorAll('span')].filter(sp => sp.firstChild && sp.firstChild.nodeType === 3 && !/rotate\((?!0deg)/.test(sp.style.transform || ''));
   let hay = '';
   const at = [];
   spans.forEach((sp, i) => {
@@ -3702,7 +3707,7 @@ function pdfAlignX(hay, start, end, need){
     let hit = null;
     for (let t = 1; t <= 16 && !hit; t++) for (let di = 0; di <= t; di++){
       const dj = t - di, q = need.substr(j + dj, 5);
-      if (q.length === 5 && hay.substr(i + di, 5) === q){ hit = [di, dj]; break; }
+      if ((q.length === 5 || q.length >= 2 && j + dj + q.length === need.length) && hay.substr(i + di, q.length) === q){ hit = [di, dj]; break; }
     }
     if (hit){ i += hit[0]; j += hit[1]; continue; }
     const k = hay.indexOf(need.slice(j, j + 10), i);
@@ -3712,6 +3717,7 @@ function pdfAlignX(hay, start, end, need){
   close();
   const M = [];
   for (const r of R){
+    if (r[1] - r[0] < 3 && R.length > 1) continue;
     const p = M[M.length - 1];
     if (p){
       const gh = r[0] - p[1] - 1, gn = r[2] - p[3] - 1;
@@ -3719,26 +3725,60 @@ function pdfAlignX(hay, start, end, need){
     }
     M.push(r.slice());
   }
+  while (M.length > 1 && M[M.length - 1][1] - M[M.length - 1][0] < 3) M.pop();
+  while (M.length > 1 && M[0][1] - M[0][0] < 3) M.shift();
+  let gl = 0, gt = 0;
   if (M.length){
     const f = M[0], lead = f[2];
-    if (lead > 0 && lead <= 24 && f[0] - lead >= 0 && f[0] > 30) f[0] = Math.max(Math.max(0, start), f[0] - lead);
+    if (lead > 0 && lead <= 24 && f[0] - lead >= 0 && f[0] > 30){ const n = Math.max(Math.max(0, start), f[0] - lead); gl = f[0] - n; f[0] = n; }
     const l = M[M.length - 1], tail = need.length - 1 - l[3];
-    if (tail > 0 && tail <= 24 && hay.length - 1 - l[1] > tail + 15) l[1] = Math.min(hay.length - 1, l[1] + tail);
+    if (tail > 0 && tail <= 24 && hay.length - 1 - l[1] > tail + 15){ const n = Math.min(hay.length - 1, l[1] + tail); gt = n - l[1]; l[1] = n; }
   }
   const ranges = M.filter(r => r[1] - r[0] >= 3 || M.length === 1).map(r => [r[0], r[1]]);
+  if (ranges.length){ ranges.gl = gl; ranges.gt = gt; }
   return {ranges, count, j, M};
 }
 function pdfAlign(hay, start, end, need){ return pdfAlignX(hay, start, end, need).ranges; }
+function pdfInkEnd(pg, pr, ln){
+  const cv = pg.querySelector('canvas');
+  if (!cv || !cv.width || !pr.width) return;
+  const sx = cv.width / pr.width, sy = cv.height / pr.height;
+  const x0 = Math.max(0, Math.floor((ln.l + ln.w - 3) * sx)), span = Math.ceil(ln.h * 0.6 * sx) + 4;
+  const y0 = Math.max(0, Math.floor((ln.t + ln.h * 0.1) * sy)), hh = Math.max(1, Math.floor(ln.h * 0.85 * sy));
+  if (x0 + span > cv.width || y0 + hh > cv.height) return;
+  let d;
+  try { d = cv.getContext('2d', {willReadFrequently:true}).getImageData(x0, y0, span, hh).data; } catch { return; }
+  const ink = c => { for (let y = 0; y < hh; y++){ const i = (y * span + c) * 4; if (d[i] + d[i + 1] + d[i + 2] < 600) return true; } return false; };
+  const gapMax = Math.max(1, Math.round(ln.h * 0.15 * sx));
+  let last = -1, gap = 0;
+  for (let c = 0; c < span; c++){
+    if (ink(c)){ last = c; gap = 0; }
+    else if (last >= 0 && ++gap > gapMax) break;
+    else if (last < 0 && c > Math.round(3 * sx) + gapMax) break;
+  }
+  if (last < 0) return;
+  const right = (x0 + last + 1) / sx;
+  if (right > ln.l + ln.w) ln.w = right - ln.l;
+}
 function pdfRects(pg, H, start, end, need){
   const {at, spans} = H;
   const rects = [];
   const pr = pg.getBoundingClientRect();
   const ranges = Array.isArray(need) ? need : need ? pdfAlign(H.hay, start, end, need) : [[start, end]];
+  if (ranges.length && at[ranges[0][0]] && at[ranges[ranges.length - 1][1]]){
+    const END = /[.!?]["”’)\]]*\s/;
+    const gap = k => { const a = at[k], b = at[k + 1]; return a[0] === b[0] ? spans[a[0]].firstChild.data.slice(a[1] + 1, b[1]) : spans[a[0]].firstChild.data.slice(a[1] + 1) + ' ' + spans[b[0]].firstChild.data.slice(0, b[1]); };
+    const f = ranges[0], l = ranges[ranges.length - 1];
+    if (ranges.gl) for (let k = f[0] + ranges.gl - 1; k >= f[0]; k--) if (at[k + 1]) if (END.test(gap(k) + ' ')){ f[0] = k + 1; break; }
+    const c0 = spans[at[f[0]][0]].firstChild.data[at[f[0]][1]] || '';
+    if (/[a-z0-9]/.test(c0)) for (let k = f[0]; k <= f[0] + 1 && k < l[1] && at[k + 1]; k++) if (END.test(gap(k) + ' ')){ f[0] = k + 1; break; }
+    if (ranges.gt) for (let k = l[1] - ranges.gt; k < l[1] && at[k + 1]; k++) if (END.test(gap(k) + ' ')){ l[1] = k; break; }
+  }
   const OPEN = /[“"'‘(\[«¿¡]/, CLOSE = /[.,;:!?'"’”)\]»…]/;
   const fs = ranges.length ? at[ranges[0][0]][0] : -1, fe = ranges.length ? at[ranges[ranges.length - 1][1]][0] : -1;
   let fa = ranges.length ? at[ranges[0][0]][1] : 0, fb = ranges.length ? at[ranges[ranges.length - 1][1]][1] + 1 : 0;
   if (fs >= 0){ const d = spans[fs].firstChild.data; while (fa > 0 && OPEN.test(d[fa - 1])) fa--; }
-  if (fe >= 0){ const d = spans[fe].firstChild.data; while (fb < d.length && CLOSE.test(d[fb])) fb++; }
+  if (fe >= 0){ const d = spans[fe].firstChild.data; while (fb < d.length && (CLOSE.test(d[fb]) || d[fb] === ' ' && d[fb + 1] === '.' && d[fb - 1] === '.')) fb++; const m = d.slice(fb).match(/^(\s?[.…]){2,}/); if (m) fb += m[0].length; }
   let tailSpan = -1;
   if (fe >= 0 && fb >= spans[fe].firstChild.data.length && spans[fe + 1]){
     const d2 = spans[fe + 1].firstChild.data;
@@ -3774,16 +3814,39 @@ function pdfRects(pg, H, start, end, need){
     const rt = Math.max(ln.l + ln.w, r.l + r.w), bt = Math.max(ln.t + ln.h, r.t + r.h);
     ln.l = l; ln.t = t; ln.w = rt - l; ln.h = bt - t;
   }
+  const lastCh = fe >= 0 ? (tailSpan > 0 ? spans[fe + 1].firstChild.data[tailSpan - 1] : spans[fe].firstChild.data[fb - 1]) : '';
+  if (lines.length && lastCh && CLOSE.test(lastCh)) pdfInkEnd(pg, pr, lines[lines.length - 1]);
   let out = lines.map(r => ({l:r.l / pr.width * 100, t:r.t / pr.height * 100, w:r.w / pr.width * 100, h:r.h / pr.height * 100}));
   if (out.length > 1 && out[0].w < 1.2) out.shift();
   if (out.length > 1 && out[out.length - 1].w < 1.2) out.pop();
   return out.length ? out : null;
+}
+function pdfLocateLine(pg, H, need){
+  const lines = [];
+  H.spans.forEach((sp, i) => {
+    const r = sp.getBoundingClientRect();
+    const l = lines[lines.length - 1];
+    if (l && Math.abs(l.t - r.top) < r.height * 0.5) l.ix.push(i); else lines.push({t:r.top, ix:[i]});
+  });
+  let k = 0;
+  const first = new Map(), last = new Map();
+  H.at.forEach((a, j) => { if (!first.has(a[0])) first.set(a[0], j); last.set(a[0], j); });
+  for (const l of lines){
+    const ids = l.ix.filter(i => first.has(i));
+    if (!ids.length) continue;
+    const s = first.get(ids[0]), e = last.get(ids[ids.length - 1]);
+    if (H.hay.slice(s, e + 1) === need){ const out = pdfRects(pg, H, 0, 0, [[s, e]]); if (out) out.cov = 1; return out; }
+  }
+  const i = H.hay.indexOf(need);
+  if (need.length >= 6 && i >= 0 && H.hay.indexOf(need, i + 1) < 0){ const out = pdfRects(pg, H, 0, 0, [[i, i + need.length - 1]]); if (out) out.cov = 1; return out; }
+  return null;
 }
 function pdfLocate(pg, chunk){
   const H = pdfHay(pg);
   if (!H) return null;
   const hay = H.hay;
   const need = ptNorm(chunk);
+  if (need.length >= 2 && need.length < 12) return pdfLocateLine(pg, H, need);
   if (need.length < 12 || hay.length < 12) return null;
   const K = Math.min(20, need.length);
   const offs = [0];
@@ -3802,12 +3865,13 @@ function pdfLocate(pg, chunk){
     const A = pdfAlignX(hay, s0, Math.min(hay.length - 1, s0 + Math.floor(sub.length * 1.5) + 60), sub);
     if (!best || A.count > best.A.count) best = {c, sub, A};
   }
-  if (!best || !best.A.ranges.length || best.A.count < Math.max(12, Math.min(best.sub.length, hay.length - Math.max(0, best.c)) * 0.45)) return null;
+  if (!best || !best.A.ranges.length || best.A.count < Math.max(12, Math.min(best.sub.length, hay.length - Math.max(0, best.c) - 30) * 0.45)) return null;
   const last = best.A.ranges[best.A.ranges.length - 1][1];
   const firstJ = best.A.M && best.A.M.length ? best.A.M[0][2] : 0;
   const lastJ = best.A.M && best.A.M.length ? best.A.M[best.A.M.length - 1][3] : best.A.j - 1;
   const remN = best.sub.length - 1 - lastJ;
-  const cut = best.c < -2 ? 'start' : remN >= 3 && last >= hay.length - 40 ? 'end' : '';
+  const restKey = best.sub.slice(lastJ + 1, lastJ + 13);
+  const cut = best.c < 0 ? 'start' : (remN >= 3 || remN === 2 && last >= hay.length - 40) && (last >= hay.length - 40 || remN >= 12 && hay.indexOf(restKey, last) < 0) ? 'end' : '';
   const out = pdfRects(pg, H, 0, 0, best.A.ranges);
   if (out){
     out.cut = cut;
@@ -3819,9 +3883,32 @@ function pdfLocate(pg, chunk){
 }
 function pdfLocateSub(pg, chunk, mode, sub){
   const H = pdfHay(pg);
-  if (!H || !sub || sub.length < 3) return null;
+  if (!H || !sub || sub.length < (mode === 'head' ? 1 : 2)) return null;
   const hay = H.hay, need = ptNorm(chunk), K = Math.min(16, sub.length);
   let k = -1;
+  if (sub.length < 3 && mode === 'rest'){
+    for (let i = hay.indexOf(sub); i >= 0 && i < 120; i = hay.indexOf(sub, i + 1)){
+      const a = H.at[i], b = H.at[i + sub.length - 1];
+      if (a[0] !== b[0]) continue;
+      const d = H.spans[a[0]].firstChild.data;
+      if (a[1] > 0 && /[\p{L}\p{N}]/u.test(d[a[1] - 1])) continue;
+      if (!/^[.!?…"”’)\]]/.test(d.slice(b[1] + 1))) continue;
+      const out = pdfRects(pg, H, 0, 0, [[i, i + sub.length - 1]]);
+      if (out) out.frac = sub.length / need.length;
+      return out;
+    }
+    return null;
+  }
+  if (sub.length < 3){
+    let e = hay.length;
+    while (e > 0 && /\d/.test(hay[e - 1])) e--;
+    if (e < sub.length || hay.slice(e - sub.length, e) !== sub) return null;
+    const a = H.at[e - sub.length], d = H.spans[a[0]].firstChild.data;
+    if (a[1] > 0 && /[\p{L}\p{N}]/u.test(d[a[1] - 1])) return null;
+    const out = pdfRects(pg, H, 0, 0, [[e - sub.length, e - 1]]);
+    if (out) out.frac = sub.length / need.length;
+    return out;
+  }
   if (mode === 'rest'){
     const i = hay.indexOf(sub.slice(0, K));
     if (i >= 0 && i < 400) k = i;
@@ -3894,8 +3981,9 @@ async function pdfLocateNear(p, text, wait){
   for (const q of [p, p - 1, p + 1]){
     const el = q >= 1 && q <= PV.n ? pdfPageEl(q) : null;
     if (!el) continue;
-    if (!el._done && wait && q !== p){
-      for (let k = 0; k < 30 && !el._done; k++) await new Promise(r => setTimeout(r, 50));
+    if (!el._done && wait){
+      pdfRender(el);
+      for (let k = 0; k < 40 && !el._done; k++) await new Promise(r => setTimeout(r, 50));
     }
     if (!el._done) continue;
     let r = null;
@@ -3911,13 +3999,14 @@ async function pdfLocateNear(p, text, wait){
         if (nq < 1 || nq > PV.n) break;
         const nel = pdfPageEl(nq);
         if (!nel) break;
+        if (PV.pt && PV.pt[nq - 1] === null) continue;
         if (PV.pt && PV.pt[nq - 1] && key.length >= 3 && !PV.pt[nq - 1].includes(key)) continue;
-        if (!nel._done && wait) for (let k = 0; k < 30 && !nel._done; k++) await new Promise(r => setTimeout(r, 50));
+        if (!nel._done && wait){ pdfRender(nel); for (let k = 0; k < 40 && !nel._done; k++) await new Promise(r => setTimeout(r, 50)); }
         if (nel._done){
           let x = null;
           try { x = (sub && pdfLocateSub(nel, text, dir > 0 ? 'rest' : 'head', sub)) || pdfLocatePart(nel, text, dir > 0 ? 'rest' : 'head'); } catch { x = null; }
           if (x){ hit.extra.push({pg:nel, rects:x}); break; }
-        } else { hit.extra.push({pg:nel, rects:null, text, sub, mode:dir > 0 ? 'rest' : 'head'}); break; }
+        } else { hit.extra.push({pg:nel, rects:null, text, sub, mode:dir > 0 ? 'rest' : 'head', d, q}); break; }
       }
     }
     return hit;
@@ -3950,10 +4039,21 @@ $$('#pdfFollowSeg button').forEach(b => { b.onclick = () => {
 }; });
 pfUi();
 function pfClear(){ pdfEl.querySelectorAll('.pdf-vh.steady').forEach(n => n.remove()); }
+function pdfSyncPages(){
+  const h = pdfEl.clientHeight, a = pdfEl.scrollTop - 1.5 * h, b = pdfEl.scrollTop + 2.5 * h;
+  [...pdfEl.children].forEach(d => {
+    if (!d.dataset || !d.dataset.p) return;
+    const t = d.offsetTop, on = t + d.offsetHeight > a && t < b;
+    if (on) pdfRender(d);
+    else if (d._done && !(PF.groups || []).some(g => g.pg === d)) pdfFree(d);
+  });
+}
+function pfWarm(){ (PF.groups || []).forEach(g => g.pg && !g.pg._done && pdfRender(g.pg)); }
 function pfProgScroll(opts){
   PF.prog = true;
   clearTimeout(PF.pt);
-  const done = () => { clearTimeout(PF.pt); PF.pt = setTimeout(() => { PF.prog = false; pdfProgress(); }, 80); pdfEl.removeEventListener('scrollend', done); };
+  if (opts.top != null && Math.abs(opts.top - pdfEl.scrollTop) > pdfEl.clientHeight) PV.hold = true;
+  const done = () => { clearTimeout(PF.pt); if (PV.hold){ PV.hold = false; pdfSyncPages(); } PF.pt = setTimeout(() => { PF.prog = false; pdfProgress(); }, 80); pdfEl.removeEventListener('scrollend', done); };
   pdfEl.addEventListener('scrollend', done);
   PF.pt = setTimeout(done, 1200);
   pdfEl.scrollTo(opts);
@@ -4055,7 +4155,7 @@ function pfGroups(h){
   prim.forEach(x => x.w = x.w / pw * cov);
   const ex = [];
   (h.extra || []).forEach(x => {
-    if (!x.rects){ ex.push({pg:x.pg, rects:null, w:1 - cov, text:x.text, sub:x.sub, mode:x.mode}); return; }
+    if (!x.rects){ ex.push({pg:x.pg, rects:null, w:1 - cov, text:x.text, sub:x.sub, mode:x.mode, d:x.d, q:x.q}); return; }
     const parts = pfSplit(x.rects).map(rs => ({pg:x.pg, rects:rs, w:rs.reduce((a, r) => a + r.w, 0)}));
     const t = parts.reduce((a, y) => a + y.w, 0) || 1;
     parts.forEach(y => { y.w = y.w / t * (1 - cov); ex.push(y); });
@@ -4074,7 +4174,34 @@ async function pfRefine(div){
   if (!gr) return;
   let x = null;
   try { x = (gr.sub && pdfLocateSub(div, gr.text, gr.mode, gr.sub)) || pdfLocatePart(div, gr.text, gr.mode); } catch { x = null; }
-  if (!x || PF.groups !== G) return;
+  if (PF.groups !== G) return;
+  if (!x && gr.q != null){
+    const dir = gr.mode === 'rest' ? 1 : -1;
+    let d = gr.d || 1, nel = null;
+    while (++d <= 3){
+      const nq = gr.q + dir * d;
+      if (nq < 1 || nq > PV.n) break;
+      if (PV.pt && PV.pt[nq - 1] === null) continue;
+      const key = gr.sub ? (dir > 0 ? gr.sub.slice(0, 16) : gr.sub.slice(-16)) : '';
+      if (PV.pt && PV.pt[nq - 1] && key.length >= 3 && !PV.pt[nq - 1].includes(key)) continue;
+      nel = pdfPageEl(nq); break;
+    }
+    if (nel){
+      gr.pg = nel; gr.d = d;
+      if (nel._done) return pfRefine(nel);
+      pdfRender(nel);
+      return;
+    }
+  }
+  if (!x){
+    const i = G.indexOf(gr), j = i > 0 ? i - 1 : i + 1;
+    if (G[j]) G[j].w += gr.w;
+    G.splice(i, 1);
+    if (PF.gi > i) PF.gi--;
+    PF.gi = Math.min(PF.gi, G.length - 1);
+    if (G[PF.gi]){ PF.hit = pfAt(G[PF.gi]); if (i === PF.gi && PF.sc && !PF.paused && G[PF.gi].rects) pfPlace(PF.hit, false); }
+    return;
+  }
   gr.rects = x;
   if (PF.hl && pdfVoiceActive()) pdfHl(div, x, 'pdf-vh steady');
   if (G[PF.gi] === gr){
@@ -4088,9 +4215,13 @@ setInterval(() => {
   if (!G || G.length < 2 || !PF.hit || PF.hit.u !== T.u || T.state !== 'playing' || !T.src || !inPdf()) return;
   const d = T.src.duration;
   if (!d || !isFinite(d)) return;
-  const f = Math.min(1, (T.src.currentTime + 0.5 * (T.src.playbackRate || 1)) / d), tot = G.reduce((a, x) => a + x.w, 0) || 1;
+  const t = T.src.currentTime, lead = 0.5 * (T.src.playbackRate || 1), tot = G.reduce((a, x) => a + x.w, 0) || 1;
   let acc = 0, gi = 0;
-  for (let k = 0; k < G.length; k++){ acc += G[k].w / tot; if (f < acc){ gi = k; break; } gi = k; }
+  for (let k = 1; k < G.length; k++){
+    const dk = G[k - 1].w / tot * d;
+    acc += dk;
+    if (t + Math.min(lead, dk / 2) >= acc) gi = k; else break;
+  }
   if (gi <= PF.gi) return;
   PF.gi = gi;
   PF.hit = pfAt(G[gi]);
@@ -4129,6 +4260,7 @@ async function pdfFollow(){
   PF.gu = T.u;
   PF.gi = PF.groups ? Math.min(keep, PF.groups.length - 1) : 0;
   PF.hit = PF.groups ? pfAt(PF.groups[PF.gi]) : null;
+  pfWarm();
   if (PF.hl){
     pfClear();
     if (hit){
@@ -4160,6 +4292,7 @@ async function pdfJumpVoice(){
   if (sent !== u.t){ try { part = await pdfLocateNear(p, u.t, true); } catch { part = null; } if (tok !== pdfJumpTok) return; }
   PF.groups = pfGroups(part || hit); PF.gi = 0; PF.gu = T.u;
   PF.hit = pfAt(PF.groups[0]);
+  pfWarm();
   pdfFlash(hit.pg, hit.rects, hit.extra);
   pfPlace(PF.hit, true);
 }
@@ -4292,7 +4425,7 @@ let txAnim = 0;
 function pdfTxToggle(){
   if (txAnim) return;
   if (document.body.classList.contains('pdf-split') && inPdf() && !reduceMotion()){
-    document.body.classList.add('tx-out');
+    document.body.classList.add('tx-out', 'tx-anim');
     pdfEl.classList.add('tx-anim');
     PV.noSplit = true;
     if (PV.doc) pdfLayout();
@@ -4306,8 +4439,9 @@ function pdfTxApply(){
   PV.noSplit = false;
   if (!reduceMotion()){
     pdfEl.classList.add('tx-anim');
+    document.body.classList.add('tx-anim');
     clearTimeout(PV.ta);
-    PV.ta = setTimeout(() => pdfEl.classList.remove('tx-anim'), 300);
+    PV.ta = setTimeout(() => { pdfEl.classList.remove('tx-anim'); document.body.classList.remove('tx-anim'); }, 300);
   }
   const on = document.body.classList.toggle('pdf-split');
   $('#pdfTx').classList.toggle('on', on);
@@ -4326,7 +4460,7 @@ const ttsSkip = d => {
   if (d > 0) t = T.units.findIndex(x => x.s > cur);
   else if (T.units.findIndex(x => x.s === cur) < T.u || (T.src && T.src.currentTime > 3 * T.src.playbackRate)) t = T.units.findIndex(x => x.s === cur);
   else { const ps = T.units.reduce((m, x) => x.s < cur ? x.s : m, -1); t = ps < 0 ? 0 : T.units.findIndex(x => x.s === ps); }
-  if (t >= 0){ ttsJump(t, false, false); pdfFlashVoice(); }
+  if (t >= 0){ PF.paused = false; ttsJump(t, false, false); pdfFlashVoice(); }
 };
 $('#ttsBack').onclick = () => ttsSkip(-1);
 $('#ttsFwd').onclick = () => ttsSkip(1);
@@ -5368,6 +5502,7 @@ rEls.text.addEventListener('click', e => {
     const si = T.sp.indexOf(sp);
     const u = T.units.findIndex(x => x.s >= si);
     if (u < 0) return;
+    PF.paused = false;
     if (T.state === 'idle') ttsStart(u);
     else if (T.state === 'loading'){ T.u = u; S.lu = u; S.ln = T.units.length; ttsMark(T.units[u].s); }
     else ttsJump(u, true, false);
