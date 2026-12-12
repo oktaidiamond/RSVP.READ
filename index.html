@@ -59,8 +59,7 @@ button:disabled{opacity:.45;cursor:default}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 14px;border-radius:var(--radius);background:var(--surface2);border:1px solid var(--border);font-weight:500;transition:transform .12s,background .15s,border-color .15s,color .15s}
 .btn:hover:not(:disabled){border-color:var(--muted)}
 .btn:active:not(:disabled),.btn.kp:not(:disabled),.icon-btn:active,.icon-btn.kp,.tab:active,.card:active{transform:scale(.96)}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.btn.primary{transition:transform .12s,filter .18s,box-shadow .18s}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);transition:transform .12s,filter .18s,box-shadow .18s}
 .btn.primary:hover:not(:disabled){border-color:var(--accent);filter:brightness(1.07);box-shadow:0 3px 12px color-mix(in srgb,var(--accent) 20%,transparent)}
 .btn.ghost{background:transparent}
 .btn.ai{background:transparent;border-color:var(--accent2);color:var(--accent2)}
@@ -194,7 +193,7 @@ textarea:focus{border-color:var(--muted)}
 .text-acts{display:flex;gap:6px}
 .text-edit{height:420px;margin-top:12px}
 .text-body{font-size:14px;line-height:1.75;color:var(--muted);word-wrap:break-word}
-.text-body p{margin-bottom:12px}
+.text-body p{margin-bottom:12px;content-visibility:auto;contain-intrinsic-size:auto 6em}
 .text-body span.cur{color:var(--accent)}
 .text-body span.read{color:var(--text)}
 .text-body span{cursor:pointer}
@@ -245,11 +244,10 @@ textarea:focus{border-color:var(--muted)}
 body.focus header,body.focus .sidebar,body.focus .progress,body.focus .stats,body.focus .speed,body.focus .font-row{display:none!important}
 body.focus .main{display:flex;align-items:center;justify-content:center;min-height:100vh;max-width:none;padding:24px}
 body.focus .reader{width:100%}
-body.focus .reader-inner{max-width:1100px;gap:22px}
+body.focus .reader-inner{max-width:1100px;gap:22px;transition:transform .3s ease}
 body.focus .stage{height:46vh;min-height:220px;background:transparent;border:none;box-shadow:none}
 body.focus .word{font-size:calc(var(--word-size) * 1.6)}
 body.focus .full{display:none}
-body.focus .ico{display:inline}
 body.focus .transport .btn{min-width:52px;height:46px;font-size:17px;background:transparent}
 body.focus .transport .play{width:64px;background:var(--accent);font-size:18px}
 body.focus .focus-seek{display:block}
@@ -273,7 +271,7 @@ body:has(.undo-toast.show) .warn{top:72px}
 .hint{position:fixed;top:22px;left:50%;transform:translateX(-50%);color:var(--muted);font-size:12.5px;pointer-events:none;white-space:nowrap;z-index:55}
 body.focus .hint-focus,body.read-mode .hint-read{display:block;animation:hintOut 3.5s ease forwards}
 body.focus.ticker-on .stage{height:34vh;min-height:180px}
-body.focus .focus-controls .dropdown{flex:0 1 170px;min-width:150px}
+body.focus .focus-controls .dropdown{flex:0 0 168px;min-width:0}
 body.focus .focus-controls .dd-btn{height:30px;font-size:13px}
 body.focus .focus-controls .icon-btn{width:30px;height:30px}
 body.focus .focus-controls .icon-btn svg{width:15px;height:15px}
@@ -281,7 +279,6 @@ body.focus .ticker{display:block;position:fixed;left:50%;top:calc(100% - 104px);
 body.focus.ticker-on .ticker{opacity:1;visibility:visible;transform:translate(-50%,-50%)}
 .ticker-track{position:relative;font-size:16px;line-height:1.9;color:color-mix(in srgb,var(--muted) 60%,transparent);transition:transform .35s ease;will-change:transform}
 .ticker-track p{margin:0 0 .9em}
-.text-body p{content-visibility:auto;contain-intrinsic-size:auto 6em}
 .ticker.snap .ticker-track{transition:none}
 .ticker-track span.cur{color:var(--accent)}
 #scanBox{display:none;flex-direction:column;gap:8px}
@@ -321,7 +318,6 @@ body.read-mode .reading{display:block;position:fixed;inset:0;z-index:40;backgrou
 .seek:hover .read-bar,.seek.drag .read-bar{transform:scaleY(1.6)}
 .read-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2))}
 .read-controls{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:nowrap;margin-top:4px;font-family:'DM Sans',sans-serif;font-size:14px}
-.read-controls .dropdown{flex:0 1 210px;min-width:170px}
 .read-controls .dd-btn{height:30px;font-size:13px}
 .read-controls .icon-btn{width:30px;height:30px}
 .read-controls .icon-btn svg{width:15px;height:15px}
@@ -352,7 +348,6 @@ body.ui-hidden .transport,body.ui-hidden .focus-controls,body.ui-hidden .focus-s
 .transport,.focus-controls,.focus-seek,.focus-left,.read-dock,.read-left,.read-top,.tx-sync,.pdf-sync,.tx-bar,.hint{transition:opacity .25s,visibility 0s}
 body.ui-hidden{--dockh:0px}
 body.ui-hidden:not(.pdf-split) .read-scroll{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 88%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 88%,transparent 100%)}
-body.focus .reader-inner{transition:transform .3s ease}
 .bv-btn.boost,.bv-btn.boost:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
 .bv-btn.boost .bv{color:var(--accent);border-color:var(--accent)}
 .read-top{position:absolute;top:16px;right:16px;z-index:6;display:flex;gap:8px;align-items:center}
@@ -366,16 +361,13 @@ body.pdf-mode .read-scroll,body.pdf-mode #tocBtn{display:none}
 .tx-div::after{content:'';position:absolute;top:0;bottom:0;left:6px;width:2px;border-radius:1px;background:var(--accent);opacity:0;transition:opacity .15s}
 .tx-div:hover::after,.tx-div.drag::after{opacity:.7}
 body.pdf-mode.pdf-split .tx-div{display:block}
-body.pdf-mode.pdf-split .read-scroll{display:block;left:auto;width:var(--txw);border-left:1px solid var(--border)}
-body.pdf-mode.pdf-split .read-scroll{top:56px;bottom:var(--dockh,104px);-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 7%,#000 93%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 7%,#000 93%,transparent 100%)}
+body.pdf-mode.pdf-split .read-scroll{display:block;left:auto;width:var(--txw);border-left:1px solid var(--border);top:56px;bottom:var(--dockh,104px);-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 7%,#000 93%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 7%,#000 93%,transparent 100%);animation:txIn .25s ease}
 .tx-bar{display:none;position:absolute;right:6px;top:56px;bottom:var(--dockh,104px);width:4px;border-radius:2px;background:color-mix(in srgb,var(--muted) 18%,transparent);z-index:4;touch-action:none}
 .tx-bar::after{content:'';position:absolute;top:0;bottom:0;left:-8px;right:-6px}
-.tx-thumb{transition:background .15s}
 .tx-bar:hover .tx-thumb,.tx-bar.drag .tx-thumb{background:var(--muted)}
-body.pdf-mode.pdf-split .tx-bar{display:block}
-.tx-thumb{position:absolute;left:0;right:0;top:0;height:30px;border-radius:2px;background:color-mix(in srgb,var(--muted) 75%,transparent)}
-body.pdf-mode.pdf-split .read-col{padding:8vh 24px 55vh}
-body.pdf-mode.pdf-split .read-col{font-size:15px}
+body.pdf-mode.pdf-split .tx-bar{display:block;animation:txFade .25s ease}
+.tx-thumb{position:absolute;left:0;right:0;top:0;height:30px;border-radius:2px;background:color-mix(in srgb,var(--muted) 75%,transparent);transition:background .15s}
+body.pdf-mode.pdf-split .read-col{padding:8vh 24px 55vh;font-size:15px}
 body.pdf-mode.pdf-split .pdf-view{right:var(--txw)}
 body.pdf-mode.pdf-split.tx-out .pdf-view{right:0}
 body.pdf-mode.pdf-split.tx-out .pdf-sync{right:0}
@@ -386,8 +378,6 @@ body.tx-anim .pdf-sync{transition:right .25s ease,bottom .25s ease,opacity .25s,
 @keyframes txOutV{from{opacity:1;transform:none}to{opacity:0;transform:translateY(18px)}}
 @keyframes txFade{from{opacity:0}to{opacity:1}}
 @keyframes txFadeOut{from{opacity:1}to{opacity:0}}
-body.pdf-mode.pdf-split .read-scroll{animation:txIn .25s ease}
-body.pdf-mode.pdf-split .tx-bar{animation:txFade .25s ease}
 body.pdf-mode.pdf-split.tx-out .read-scroll{animation:txOut .18s ease forwards}
 body.pdf-mode.pdf-split.tx-out .tx-bar{animation:txFadeOut .18s ease forwards}
 .tts-skip{display:none;width:34px;padding:0}
@@ -432,7 +422,6 @@ body.pdf-mode #rAaPop .seg2.pdfrow{display:grid}
 body.selecting .ts:not(.on):hover{background:transparent}
 .ts.on:hover{background:color-mix(in srgb,var(--accent) 20%,transparent)}
 .read-controls .dropdown{flex:0 0 168px;min-width:0}
-body.focus .focus-controls .dropdown{flex:0 0 168px;min-width:0}
 .bv-btn{position:relative;width:34px;padding:0}
 .bv-btn .ic{width:15px;height:15px}
 .bv{position:absolute;right:-7px;bottom:-6px;min-width:20px;height:14px;padding:0 4px;border-radius:7px;background:var(--surface2);border:1px solid var(--border);font-family:'DM Mono',monospace;font-size:9px;font-weight:500;line-height:12px;text-align:center;color:var(--text);letter-spacing:0;pointer-events:none}
@@ -452,8 +441,7 @@ body.pdf-mode .lbl-t{display:none}
 .dock-pop .dd-list{left:0;right:0;min-width:0}
 .dock-pop input[type=range]{width:100%;background:color-mix(in srgb,var(--muted) 35%,transparent);margin:4px 0 0}
 body.pdf-mode #rAaPop .font-dd,body.pdf-mode #rAaPop .fontrow{display:none}
-.tts-dd .dd-list{left:auto;right:0;min-width:100%;max-height:60vh;overflow-y:auto}
-.tts-dd .dd-list{min-width:150px}
+.tts-dd .dd-list{left:auto;right:0;min-width:150px;max-height:60vh;overflow-y:auto}
 .dd-head{padding:8px 10px 3px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 #ttsBtn{width:112px}
 #ttsBtn svg{width:14px;height:14px;flex:none}
@@ -507,9 +495,8 @@ body.focus .transport .play .ic{width:22px;height:22px}
 .caret{display:inline-flex}
 .caret .ic{width:12px;height:12px}
 .drop-icon .ic{width:34px;height:34px;stroke-width:1.75}
-.status-x{display:inline-flex}
+.status-x{display:inline-flex;align-items:center;height:calc(12.5px*1.5)}
 .status-x .ic{width:13px;height:13px;margin-top:-1px}
-.status-x{align-items:center;height:calc(12.5px*1.5)}
 .del{display:inline-flex;align-items:center;justify-content:center}
 .del .ic{width:14px;height:14px}
 .lk-thinking .ic{width:13px;height:13px;vertical-align:-2px;margin-right:4px}
@@ -590,7 +577,7 @@ try{const t=JSON.parse(localStorage.getItem('rsvp-theme')||'{}');if(t.light)docu
     </nav>
   </div>
   <div class="header-actions">
-    <button class="icon-btn theme-toggle" id="themeBtn" title="Theme">
+    <button class="icon-btn theme-toggle" title="Theme">
       <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
     </button>
@@ -619,7 +606,7 @@ try{const t=JSON.parse(localStorage.getItem('rsvp-theme')||'{}');if(t.light)docu
         <div class="stat"><b id="statLeft">0:00</b><span class="label">Time Left</span></div>
       </div>
 
-      <div class="seek focus-seek" id="focusSeek"><div class="focus-bar" id="focusBar"><i id="focusFill"></i></div><span class="knob" id="focusKnob"></span></div>
+      <div class="seek focus-seek" id="focusSeek"><div class="focus-bar"><i id="focusFill"></i></div><span class="knob" id="focusKnob"></span></div>
       <div class="transport">
         <button class="btn" id="back10"><span class="full"><svg class="ic"><use href="#ic-sb"/></svg> -10</span><span class="ico"><svg class="ic"><use href="#ic-sb"/></svg></span></button>
         <button class="btn" id="back1" title="Previous word"><svg class="ic"><use href="#ic-l"/></svg></button>
@@ -759,7 +746,7 @@ try{const t=JSON.parse(localStorage.getItem('rsvp-theme')||'{}');if(t.light)docu
 </div>
 <div class="lookup" id="lookup">
   <div class="lk-head"><b class="lk-word" id="lkWord"></b><span class="lk-acts"><button class="btn sm icon-only tts-ui" id="lkFrom" title="Listen from here"><svg class="ic"><use href="#ic-play"/></svg></button><button class="btn sm tts-ui" id="lkSpeak" title="Pronounce"></button><button class="btn sm" id="lkSearch" title="Search Google"><svg class="ic"><use href="#ic-search"/></svg></button><button class="btn sm icon-only" id="lkCopy" title="Copy"><svg class="ic"><use href="#ic-copy"/></svg></button></span></div>
-  <div class="lk-body" id="lkBody"><div class="lk-dict" id="lkDict"></div>
+  <div class="lk-body"><div class="lk-dict" id="lkDict"></div>
   <div class="lk-ai" id="lkAi"></div></div>
   <button class="btn ai sm lk-explain" id="lkExplain"><svg class="ic"><use href="#ic-ai"/></svg> Ask AI</button>
 </div>
@@ -1527,7 +1514,7 @@ document.addEventListener('pointerover', e => {
 document.addEventListener('pointerdown', hideTip);
 document.addEventListener('scroll', hideTip, true);
 
-function status(box, {text, progress = null, type = ''}){
+function setStatus(box, {text, progress = null, type = ''}){
   box.className = 'status show' + (type ? ' ' + type : '');
   box.querySelector('.status-text').textContent = text;
   const bar = box.querySelector('.status-bar');
@@ -1567,7 +1554,7 @@ $('#pasteClean').onclick = async () => {
   let out = null;
   const sig = jobBegin(box);
   try { out = await aiClean(pasteArea.value, box, null, sig); }
-  catch (e) { status(box, {text:`AI cleaning failed: ${(e && e.message) || e}`, type:'err'}); }
+  catch (e) { setStatus(box, {text:`AI cleaning failed: ${(e && e.message) || e}`, type:'err'}); }
   jobEnd(box, sig);
   btns.forEach(b => b.disabled = false);
   if (out){ pasteArea.value = out.text; pasteCleaned = true; }
@@ -1580,7 +1567,7 @@ $('#pasteFix').onclick = async () => {
   let out = null;
   const sig = jobBegin(box);
   try { out = await fxClean(pasteArea.value, box, null, sig); }
-  catch (e) { status(box, {text:`Spell fix failed: ${(e && e.message) || e}`, type:'err'}); }
+  catch (e) { setStatus(box, {text:`Spell fix failed: ${(e && e.message) || e}`, type:'err'}); }
   jobEnd(box, sig);
   btns.forEach(b => b.disabled = false);
   if (out) pasteArea.value = out.text;
@@ -1702,15 +1689,15 @@ function plausibleFix(wrong, right){
 
 async function aiClean(text, box, lines = null, sig = new AbortController().signal){
   if (!text.trim()) return null;
-  status(box, {text:'Connecting to AI…', progress:0});
+  setStatus(box, {text:'Connecting to AI…', progress:0});
   if (!(window.claude && typeof window.claude.use === 'function') && !xaiKey()){
-    status(box, {text:'Enter your Gemini API key'});
+    setStatus(box, {text:'Enter your Gemini API key'});
     try { await askKey(box, sig); }
-    catch (e) { status(box, {text:'AI cleaning canceled'}); return null; }
-    status(box, {text:'Connecting to AI…', progress:0});
+    catch (e) { setStatus(box, {text:'AI cleaning canceled'}); return null; }
+    setStatus(box, {text:'Connecting to AI…', progress:0});
   }
   const sample = await getSample(geminiSample(sig));
-  if (!sample){ status(box, {text:'AI cleaning isn’t available in this view', type:'err'}); return null; }
+  if (!sample){ setStatus(box, {text:'AI cleaning isn’t available in this view', type:'err'}); return null; }
   const pdf = !!(lines && lines.length);
   const blocks = groupBlocks(pdf ? prepPdfLines(lines) : prepTextLines(text));
   const byLine = !pdf && !/\n\s*\n/.test(text.trim());
@@ -1728,7 +1715,7 @@ async function aiClean(text, box, lines = null, sig = new AbortController().sign
   });
   const fixes = [];
   let next = 0, finished = 0;
-  const show = () => status(box, {text:`Cleaning with AI… ${finished} of ${batches.length} batch${batches.length > 1 ? 'es' : ''}`, progress:finished / Math.max(1, batches.length)});
+  const show = () => setStatus(box, {text:`Cleaning with AI… ${finished} of ${batches.length} batch${batches.length > 1 ? 'es' : ''}`, progress:finished / Math.max(1, batches.length)});
   show();
   const dictP = loadWordNet().catch(() => null);
   const abortP = new Promise((_, rej) => sig.addEventListener('abort', () => rej(new DOMException('Cancelled', 'AbortError')), {once:true}));
@@ -1746,11 +1733,11 @@ async function aiClean(text, box, lines = null, sig = new AbortController().sign
   try {
     await Promise.race([Promise.all(Array.from({length:Math.min(CLEAN_PARALLEL, batches.length)}, worker)), abortP]);
   } catch (e) {
-    if (e && (e.name === 'AbortError' || e.code === 'cancelled')){ status(box, {text:'AI cleaning canceled'}); return null; }
+    if (e && (e.name === 'AbortError' || e.code === 'cancelled')){ setStatus(box, {text:'AI cleaning canceled'}); return null; }
     const msg = e && e.code === 'rate_limited' ? 'Rate limited, wait a moment and try again'
       : e && e.code === 'not_granted' ? 'AI access wasn’t granted'
       : `AI cleaning failed: ${(e && e.message) || e}${e && e.code ? ` (${e.code})` : ''}`;
-    status(box, {text:msg, type:'err'});
+    setStatus(box, {text:msg, type:'err'});
     return null;
   }
 
@@ -1802,13 +1789,13 @@ async function aiClean(text, box, lines = null, sig = new AbortController().sign
   let spaced = 0;
   const outBlocks = blocks.filter(b => kept.has(b)).map(b => { const sp = fxPunct(reflow(kept.get(b))); spaced += sp.n; return {b, text:sp.text}; }).filter(o => o.text);
   const out = outBlocks.map(o => o.text).join('\n\n');
-  if (!out.trim()){ status(box, {text:'Cleaning found no body text, so the original was kept', type:'err'}); return null; }
+  if (!out.trim()){ setStatus(box, {text:'Cleaning found no body text, so the original was kept', type:'err'}); return null; }
   const outLines = pdf ? outBlocks.map((o, i) => ({t:o.text, s:o.b.s, b:o.b.b, p:1, x:0, y:1e7 - i * 1000})) : null;
   const parts = [];
   if (fixed) parts.push(`fixed ${fmtNum(fixed)} word${fixed === 1 ? '' : 's'}`);
   if (spaced) parts.push(`fixed spacing in ${fmtNum(spaced)} place${spaced === 1 ? '' : 's'}`);
   if (deleted.size + cuts) parts.push(`removed ${fmtNum(deleted.size + cuts)} junk piece${deleted.size + cuts === 1 ? '' : 's'}`);
-  status(box, {text:parts.length ? `Cleaned: ${listJoin(parts)}` : 'Nothing needed fixing', progress:1, type:'ok'});
+  setStatus(box, {text:parts.length ? `Cleaned: ${listJoin(parts)}` : 'Nothing needed fixing', progress:1, type:'ok'});
   return {text:out, lines:outLines};
 }
 
@@ -2042,13 +2029,13 @@ function fxPunct(s){
 
 async function fxClean(text, box, lines = null, sig = new AbortController().signal){
   if (!text.trim()) return null;
-  status(box, {text:'Fixing spelling…', progress:0});
+  setStatus(box, {text:'Fixing spelling…', progress:0});
   const abortP = new Promise((_, rej) => sig.addEventListener('abort', () => rej(new DOMException('Cancelled', 'AbortError')), {once:true}));
   abortP.catch(() => {});
   let rank, dict;
   try { [rank, dict] = await Promise.race([Promise.all([loadFreq(), loadWordNet().catch(() => null)]), abortP]); }
   catch (e){
-    if (e && e.name === 'AbortError'){ status(box, {text:'Spell fix canceled'}); return null; } status(box, {text:`Spell fix failed: ${(e && e.message) || e}`, type:'err'}); return null; }
+    if (e && e.name === 'AbortError'){ setStatus(box, {text:'Spell fix canceled'}); return null; } setStatus(box, {text:`Spell fix failed: ${(e && e.message) || e}`, type:'err'}); return null; }
   const T = fxTools(rank, dict);
   const pass = (txt, lns) => {
     let n = 0;
@@ -2072,8 +2059,8 @@ async function fxClean(text, box, lines = null, sig = new AbortController().sign
   }
   const nm = {text:cur};
   const outLines = curLines;
-  if (sig.aborted){ status(box, {text:'Spell fix canceled'}); return null; }
-  status(box, {text:fixed ? `Fixed ${fmtNum(fixed)} word${fixed === 1 ? '' : 's'}` : 'Nothing needed fixing', progress:1, type:'ok'});
+  if (sig.aborted){ setStatus(box, {text:'Spell fix canceled'}); return null; }
+  setStatus(box, {text:fixed ? `Fixed ${fmtNum(fixed)} word${fixed === 1 ? '' : 's'}` : 'Nothing needed fixing', progress:1, type:'ok'});
   return {text:nm.text, lines:outLines, fixed};
 }
 
@@ -2105,7 +2092,7 @@ async function handleFile(file, direct){
   if (box._ctrl) box._ctrl.abort();
   const isPdf = /\.pdf$/i.test(name) || file.type === 'application/pdf';
   const isTxt = /\.txt$/i.test(name) || file.type === 'text/plain';
-  if (!isPdf && !isTxt){ status(box, {text:'Only .txt and .pdf files are supported', type:'err'}); return; }
+  if (!isPdf && !isTxt){ setStatus(box, {text:'Only .txt and .pdf files are supported', type:'err'}); return; }
   const sig = jobBegin(box);
   try {
     let text, lines = null, scanned = false;
@@ -2115,12 +2102,12 @@ async function handleFile(file, direct){
       if (job !== U.job) return;
       U.text = ''; U.lines = null; U.name = name.replace(/\.(pdf|txt)$/i,''); U.cleaned = false;
       $('#fileName').textContent = name;
-      status(box, {text:kind === 'ko' ? 'No selectable text in this PDF' : 'This PDF has selectable text'});
+      setStatus(box, {text:kind === 'ko' ? 'No selectable text in this PDF' : 'This PDF has selectable text'});
       $('#uploadActions').classList.add('show', 'scan', kind);
       return;
     }
     if (isTxt){
-      status(box, {text:`Reading ${name}…`});
+      setStatus(box, {text:`Reading ${name}…`});
       text = await file.text();
     } else {
       ({text, lines, scanned} = await extractPdf(file, box, sig));
@@ -2129,23 +2116,23 @@ async function handleFile(file, direct){
     if (scanned){
       U.text = ''; U.lines = null; U.name = name.replace(/\.(pdf|txt)$/i,''); U.cleaned = false;
       $('#fileName').textContent = name;
-      status(box, {text:'No selectable text in this PDF'});
+      setStatus(box, {text:'No selectable text in this PDF'});
       $('#uploadActions').classList.add('show', 'scan', 'ko');
       return;
     }
-    if (!text || !text.trim()){ status(box, {text:'No text could be extracted from this file', type:'err'}); return; }
+    if (!text || !text.trim()){ setStatus(box, {text:'No text could be extracted from this file', type:'err'}); return; }
     U.text = text; U.lines = lines; U.name = name.replace(/\.(pdf|txt)$/i,''); U.cleaned = false;
     $('#fileName').textContent = name;
-    status(box, {text:`Extracted ${fmtNum(tokenize(text).flat().length)} words`, progress:1, type:'ok'});
+    setStatus(box, {text:`Extracted ${fmtNum(tokenize(text).flat().length)} words`, progress:1, type:'ok'});
     $('#uploadActions').classList.add('show');
   } catch (e) {
     if (job !== U.job) return;
     if (e && e.name === 'AbortError'){
-      status(box, {text:'Text extraction canceled'});
+      setStatus(box, {text:'Text extraction canceled'});
       if (direct && U.pdfBytes) $('#uploadActions').classList.add('show', 'scan', 'kt');
       else U.pdfBytes = null;
     }
-    else status(box, {text:`Couldn’t read file: ${(e && e.message) || e}`, type:'err'});
+    else setStatus(box, {text:`Couldn’t read file: ${(e && e.message) || e}`, type:'err'});
   } finally {
     jobEnd(box, sig);
   }
@@ -2154,7 +2141,7 @@ async function handleFile(file, direct){
 async function probePdf(file, box, sig){
   if (!window.pdfjsLib) throw new Error('PDF library failed to load');
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  status(box, {text:'Opening PDF…'});
+  setStatus(box, {text:'Opening PDF…'});
   const buf = await file.arrayBuffer();
   U.pdfBytes = new Uint8Array(buf.slice(0));
   const pdf = await pdfjsLib.getDocument({data:new Uint8Array(buf), isEvalSupported:false, disableFontFace:true}).promise;
@@ -2175,7 +2162,7 @@ async function probePdf(file, box, sig){
 async function extractPdf(file, box, sig){
   if (!window.pdfjsLib) throw new Error('PDF library failed to load');
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  status(box, {text:'Opening PDF…', progress:0});
+  setStatus(box, {text:'Opening PDF…', progress:0});
   const buf = await file.arrayBuffer();
   U.pdfBytes = new Uint8Array(buf.slice(0));
   const data = new Uint8Array(buf);
@@ -2184,7 +2171,7 @@ async function extractPdf(file, box, sig){
   const pages = [], lines = [];
   for (let p = 1; p <= n; p++){
     if (sig.aborted) throw new DOMException('Cancelled', 'AbortError');
-    status(box, {text:`Extracting text… page ${p} of ${n}`, progress:(p-1)/n});
+    setStatus(box, {text:`Extracting text… page ${p} of ${n}`, progress:(p-1)/n});
     const page = await pdf.getPage(p);
     const tc = await page.getTextContent();
     try { await page.getOperatorList(); } catch {}
@@ -2237,7 +2224,7 @@ async function ocrPdf(pdf, box, sig){
   if (!window.Tesseract) throw new Error('OCR library failed to load');
   const n = pdf.numPages;
   let page = 0;
-  status(box, {text:'No selectable text, starting OCR…', progress:0});
+  setStatus(box, {text:'No selectable text, starting OCR…', progress:0});
   const src = `self.ENG_TRAINEDDATA=${JSON.stringify($('#engdata').textContent)};
 const nativeFetch = self.fetch.bind(self);
 self.fetch = (u, o) => String(u).endsWith('/eng.traineddata.gz')
@@ -2251,8 +2238,8 @@ importScripts('https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.2/worker.
     langPath:'https://local.ocr',
     cacheMethod:'none',
     logger:m => {
-      if (m.status === 'recognizing text' && page) status(box, {text:`Running OCR… page ${page} of ${n}`, progress:(page - 1 + m.progress)/n});
-      else if (!page && m.status) status(box, {text:`Preparing OCR: ${m.status}…`, progress:0});
+      if (m.status === 'recognizing text' && page) setStatus(box, {text:`Running OCR… page ${page} of ${n}`, progress:(page - 1 + m.progress)/n});
+      else if (!page && m.status) setStatus(box, {text:`Preparing OCR: ${m.status}…`, progress:0});
     }
   });
   const out = [];
@@ -2262,7 +2249,7 @@ importScripts('https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.2/worker.
     for (let p = 1; p <= n; p++){
       if (sig.aborted) throw new DOMException('Cancelled', 'AbortError');
       page = p;
-      status(box, {text:`Running OCR… page ${p} of ${n}`, progress:(p-1)/n});
+      setStatus(box, {text:`Running OCR… page ${p} of ${n}`, progress:(p-1)/n});
       const pg = await pdf.getPage(p);
       const vp = pg.getViewport({scale:2});
       const canvas = document.createElement('canvas');
@@ -2287,7 +2274,7 @@ $('#uploadClean').onclick = async () => {
   let out = null;
   const sig = jobBegin($('#uploadStatus'));
   try { out = await aiClean(U.text, $('#uploadStatus'), U.lines, sig); }
-  catch (e) { status($('#uploadStatus'), {text:`AI cleaning failed: ${(e && e.message) || e}`, type:'err'}); }
+  catch (e) { setStatus($('#uploadStatus'), {text:`AI cleaning failed: ${(e && e.message) || e}`, type:'err'}); }
   jobEnd($('#uploadStatus'), sig);
   btns.forEach(b => b.disabled = false);
   if (out){ U.text = out.text; U.lines = out.lines; U.cleaned = true; }
@@ -2322,7 +2309,7 @@ function scanDone(text, msg, clean, type = 'ok'){
   U.text = text; U.lines = null; U.cleaned = clean;
   $('#uploadActions').classList.remove('scan', 'kt', 'ko');
   $('#uploadActions').classList.toggle('aid', !!clean);
-  status($('#uploadStatus'), {text:msg || `Extracted ${fmtNum(tokenize(text).flat().length)} words`, progress:1, type});
+  setStatus($('#uploadStatus'), {text:msg || `Extracted ${fmtNum(tokenize(text).flat().length)} words`, progress:1, type});
 }
 const scanBusy = on => {
   [$('#scanText'), $('#scanOcr'), $('#scanAi'), $('#xaiKeySave')].forEach(b => b.disabled = on);
@@ -2336,9 +2323,9 @@ $('#scanOcr').onclick = async () => {
   try {
     const text = await ocrPdf(U.scanPdf, box, sig);
     if (job !== U.job){ jobEnd(box, sig); scanBusy(false); return; }
-    if (!text || !text.trim()) status(box, {text:'No text could be recognized in this file', type:'err'});
+    if (!text || !text.trim()) setStatus(box, {text:'No text could be recognized in this file', type:'err'});
     else scanDone(text, null, false);
-  } catch (e) { if (job === U.job) status(box, e && e.name === 'AbortError' ? {text:'OCR canceled'} : {text:`OCR failed: ${(e && e.message) || e}`, type:'err'}); }
+  } catch (e) { if (job === U.job) setStatus(box, e && e.name === 'AbortError' ? {text:'OCR canceled'} : {text:`OCR failed: ${(e && e.message) || e}`, type:'err'}); }
   jobEnd(box, sig);
   scanBusy(false);
 };
@@ -2436,7 +2423,7 @@ async function xaiClaudeRun(box, sig, done, note){
   for (let c = 0; c < n; c++){
     if (sig.aborted) throw new DOMException('Cancelled', 'AbortError');
     const a = c * per, b = Math.min(total, a + per);
-    status(box, {text:`Extracting with AI · chunk ${c + 1} of ${n} (pages ${a + 1}–${b})`, progress:c / n});
+    setStatus(box, {text:`Extracting with AI · chunk ${c + 1} of ${n} (pages ${a + 1}–${b})`, progress:c / n});
     const blobs = [];
     for (let p = a + 1; p <= b; p++){
       const page = await pdf.getPage(p);
@@ -2462,7 +2449,7 @@ async function xaiRun(){
   const done = [];
   let retried = false;
   try {
-    status(box, {text:'Preparing PDF…', progress:0});
+    setStatus(box, {text:'Preparing PDF…', progress:0});
     if (claudeOn()) await xaiClaudeRun(box, sig, done);
     else {
     await xaiSlicer();
@@ -2472,11 +2459,11 @@ async function xaiRun(){
     for (let c = 0; c < n; c++){
       const a = c * XAI_CHUNK, b = Math.min(total, a + XAI_CHUNK);
       const line = `Extracting with AI · chunk ${c + 1} of ${n} (pages ${a + 1}–${b})${retried ? ' · retried after rate limit' : ''}`;
-      status(box, {text:line, progress:c / n});
+      setStatus(box, {text:line, progress:c / n});
       const part = await PDFLib.PDFDocument.create();
       const pgs = await part.copyPages(src, Array.from({length:b - a}, (_, k) => a + k));
       pgs.forEach(p => part.addPage(p));
-      const r = await xaiCall(xaiB64(await part.save()), sig, secs => status(box, {text:`${line} · rate limited, retrying in ${secs}s`, progress:c / n}));
+      const r = await xaiCall(xaiB64(await part.save()), sig, secs => setStatus(box, {text:`${line} · rate limited, retrying in ${secs}s`, progress:c / n}));
       if (r.retried) retried = true;
       done.push({t:r.text, to:b});
     }
@@ -2487,7 +2474,7 @@ async function xaiRun(){
     const kept = done.length ? ` · kept pages 1–${done[done.length - 1].to}` : '';
     const why = e && e.name === 'AbortError' ? 'AI extraction canceled' : `AI extraction failed: ${(e && e.message) || e}${e && e.code ? ` (${e.code})` : ''}`;
     if (done.length) scanDone(fxPunct(xaiJoin(done.map(d => d.t))).text, why + kept, true, 'err');
-    else status(box, e && e.name === 'AbortError' ? {text:why} : {text:why, type:'err'});
+    else setStatus(box, e && e.name === 'AbortError' ? {text:why} : {text:why, type:'err'});
   }
   jobEnd(box, sig);
   scanBusy(false);
@@ -2513,7 +2500,7 @@ $('#uploadFix').onclick = async () => {
   let out = null;
   const sig = jobBegin($('#uploadStatus'));
   try { out = await fxClean(U.text, $('#uploadStatus'), U.lines, sig); }
-  catch (e) { status($('#uploadStatus'), {text:`Spell fix failed: ${(e && e.message) || e}`, type:'err'}); }
+  catch (e) { setStatus($('#uploadStatus'), {text:`Spell fix failed: ${(e && e.message) || e}`, type:'err'}); }
   jobEnd($('#uploadStatus'), sig);
   btns.forEach(b => b.disabled = false);
   if (out){ U.text = out.text; U.lines = out.lines; }
@@ -2705,7 +2692,7 @@ async function recentUndo(id, key){
     cur.hist = rest;
     writeRecent(all);
     renderRecent();
-    status($('#recentStatus'), {text:'That earlier version is no longer available', type:'err'});
+    setStatus($('#recentStatus'), {text:'That earlier version is no longer available', type:'err'});
     return false;
   }
   const wasLoaded = S.text === cur.text;
@@ -2726,7 +2713,7 @@ async function runFix(e){
   let out = null;
   const sig = jobBegin(box);
   try { out = await fxClean(e.text, box, e.lines, sig); }
-  catch (err) { status(box, {text:`Spell fix failed: ${(err && err.message) || err}`, type:'err'}); }
+  catch (err) { setStatus(box, {text:`Spell fix failed: ${(err && err.message) || err}`, type:'err'}); }
   jobEnd(box, sig);
   recentBusy = false;
   if (out && out.text.trim() !== e.text) recentApply(e, out, !!e.cleaned, out.fixed ? `Fixed ${fmtNum(out.fixed)} word${out.fixed === 1 ? '' : 's'}` : 'Fixed spelling');
@@ -2739,7 +2726,7 @@ async function runClean(e){
   let out = null;
   const sig = jobBegin(box);
   try { out = await aiClean(e.text, box, e.lines, sig); }
-  catch (err) { status(box, {text:`AI cleaning failed: ${(err && err.message) || err}`, type:'err'}); }
+  catch (err) { setStatus(box, {text:`AI cleaning failed: ${(err && err.message) || err}`, type:'err'}); }
   jobEnd(box, sig);
   recentBusy = false;
   if (out){
@@ -3739,6 +3726,11 @@ function pdfAlignX(hay, start, end, need){
   return {ranges, count, j, M};
 }
 function pdfAlign(hay, start, end, need){ return pdfAlignX(hay, start, end, need).ranges; }
+function charBox(node, i){
+  const r = document.createRange();
+  r.setStart(node, i); r.setEnd(node, i + 1);
+  return r.getBoundingClientRect();
+}
 function pdfInkGap(pg, pr, ln, x0, x1, minPx){
   const cv = pg.querySelector('canvas');
   if (!cv || !cv.width || !pr.width) return null;
@@ -3831,8 +3823,7 @@ function pdfRects(pg, H, start, end, need){
     const d0 = spans[fs].firstChild.data;
     let pi = fa - 1; while (pi >= 0 && /\s/.test(d0[pi])) pi--;
     if (pi >= 0){
-      const box = i => { const r = document.createRange(); r.setStart(spans[fs].firstChild, i); r.setEnd(spans[fs].firstChild, i + 1); return r.getBoundingClientRect(); };
-      const pq = box(pi), fq = box(fa), ln0 = lines[0];
+      const pq = charBox(spans[fs].firstChild, pi), fq = charBox(spans[fs].firstChild, fa), ln0 = lines[0];
       const prr = pq.right - pr.left;
       if (pq.width > 0 && fq.width > 0 && Math.abs(pq.top - fq.top) < fq.height * 0.6 && prr < ln0.l) pdfInkStart(pg, pr, ln0, prr, fq.width, pq.width);
     }
@@ -3840,11 +3831,10 @@ function pdfRects(pg, H, start, end, need){
   if (lines.length && lastCh && CLOSE.test(lastCh)){
     const ln = lines[lines.length - 1], endX = ln.l + ln.w;
     const sn = tailSpan > 0 ? spans[fe + 1] : spans[fe], from = tailSpan > 0 ? tailSpan : fb, dd = sn.firstChild.data;
-    const box = (node, i) => { const r = document.createRange(); r.setStart(node, i); r.setEnd(node, i + 1); return r.getBoundingClientRect(); };
-    const pq = from > 0 ? box(sn.firstChild, from - 1) : null;
+    const pq = from > 0 ? charBox(sn.firstChild, from - 1) : null;
     let n = from; while (n < dd.length && /\s/.test(dd[n])) n++;
     if (pq && n < dd.length){
-      const q = box(sn.firstChild, n), nl = q.left - pr.left;
+      const q = charBox(sn.firstChild, n), nl = q.left - pr.left;
       if (q.width > 0 && nl > endX && Math.abs(q.top - pq.top) < pq.height * 0.6) pdfInkEnd(pg, pr, ln, pq.width, nl, q.width);
     }
   }
@@ -3860,7 +3850,6 @@ function pdfLocateLine(pg, H, need){
     const l = lines[lines.length - 1];
     if (l && Math.abs(l.t - r.top) < r.height * 0.5) l.ix.push(i); else lines.push({t:r.top, ix:[i]});
   });
-  let k = 0;
   const first = new Map(), last = new Map();
   H.at.forEach((a, j) => { if (!first.has(a[0])) first.set(a[0], j); last.set(a[0], j); });
   for (const l of lines){
@@ -3899,7 +3888,6 @@ function pdfLocate(pg, chunk){
   }
   if (!best || !best.A.ranges.length || best.A.count < Math.max(12, Math.min(best.sub.length, hay.length - Math.max(0, best.c) - 30) * 0.45)) return null;
   const last = best.A.ranges[best.A.ranges.length - 1][1];
-  const firstJ = best.A.M && best.A.M.length ? best.A.M[0][2] : 0;
   const lastJ = best.A.M && best.A.M.length ? best.A.M[best.A.M.length - 1][3] : best.A.j - 1;
   const remN = best.sub.length - 1 - lastJ;
   const restKey = best.sub.slice(lastJ + 1, lastJ + 13);
@@ -4009,14 +3997,23 @@ function pdfSentence(){
   while (b + 1 < T.units.length && T.units[b + 1].s === si) b++;
   return T.units.slice(a, b + 1).map(u => u.t).join(' ');
 }
+async function pdfWaitPage(el){
+  pdfRender(el);
+  for (let k = 0; k < 40 && !el._done; k++) await new Promise(r => setTimeout(r, 50));
+}
+function pdfSkipPage(nq, key){
+  const t = PV.pt && PV.pt[nq - 1];
+  return t === null || !!t && key.length >= 3 && !t.includes(key);
+}
+function pdfFindRest(el, text, mode, sub){
+  try { return (sub && pdfLocateSub(el, text, mode, sub)) || pdfLocatePart(el, text, mode); } catch { return null; }
+}
+const pdfRestKey = (sub, dir, text) => sub ? (dir > 0 ? sub.slice(0, 16) : sub.slice(-16)) : text ? (dir > 0 ? ptNorm(text).slice(-20) : ptNorm(text).slice(0, 20)) : '';
 async function pdfLocateNear(p, text, wait){
   for (const q of [p, p - 1, p + 1]){
     const el = q >= 1 && q <= PV.n ? pdfPageEl(q) : null;
     if (!el) continue;
-    if (!el._done && wait){
-      pdfRender(el);
-      for (let k = 0; k < 40 && !el._done; k++) await new Promise(r => setTimeout(r, 50));
-    }
+    if (!el._done && wait) await pdfWaitPage(el);
     if (!el._done) continue;
     let r = null;
     try { r = pdfLocate(el, text); } catch { r = null; }
@@ -4024,21 +4021,16 @@ async function pdfLocateNear(p, text, wait){
     const hit = {pg:el, rects:r, extra:[]};
     const dir = r.cut === 'end' ? 1 : r.cut === 'start' ? -1 : 0;
     if (dir){
-      const nt = ptNorm(text), sub = dir > 0 ? r.rem : r.head;
-      const key = sub ? (dir > 0 ? sub.slice(0, 16) : sub.slice(-16)) : dir > 0 ? nt.slice(-20) : nt.slice(0, 20);
+      const sub = dir > 0 ? r.rem : r.head, mode = dir > 0 ? 'rest' : 'head', key = pdfRestKey(sub, dir, text);
       for (let d = 1; d <= 3; d++){
         const nq = q + dir * d;
-        if (nq < 1 || nq > PV.n) break;
-        const nel = pdfPageEl(nq);
+        const nel = nq >= 1 && nq <= PV.n ? pdfPageEl(nq) : null;
         if (!nel) break;
-        if (PV.pt && PV.pt[nq - 1] === null) continue;
-        if (PV.pt && PV.pt[nq - 1] && key.length >= 3 && !PV.pt[nq - 1].includes(key)) continue;
-        if (!nel._done && wait){ pdfRender(nel); for (let k = 0; k < 40 && !nel._done; k++) await new Promise(r => setTimeout(r, 50)); }
-        if (nel._done){
-          let x = null;
-          try { x = (sub && pdfLocateSub(nel, text, dir > 0 ? 'rest' : 'head', sub)) || pdfLocatePart(nel, text, dir > 0 ? 'rest' : 'head'); } catch { x = null; }
-          if (x){ hit.extra.push({pg:nel, rects:x}); break; }
-        } else { hit.extra.push({pg:nel, rects:null, text, sub, mode:dir > 0 ? 'rest' : 'head', d, q}); break; }
+        if (pdfSkipPage(nq, key)) continue;
+        if (!nel._done && wait) await pdfWaitPage(nel);
+        if (!nel._done){ hit.extra.push({pg:nel, rects:null, text, sub, mode, d, q}); break; }
+        const x = pdfFindRest(nel, text, mode, sub);
+        if (x){ hit.extra.push({pg:nel, rects:x}); break; }
       }
     }
     return hit;
@@ -4204,18 +4196,15 @@ async function pfRefine(div){
   if (PF.hl && pdfVoiceActive() && !div.querySelector('.pdf-vh.steady')) G.filter(x => x.rects && x.pg === div).forEach(x => pdfHl(div, x.rects, 'pdf-vh steady'));
   const gr = G.find(x => !x.rects && x.pg === div);
   if (!gr) return;
-  let x = null;
-  try { x = (gr.sub && pdfLocateSub(div, gr.text, gr.mode, gr.sub)) || pdfLocatePart(div, gr.text, gr.mode); } catch { x = null; }
+  const x = pdfFindRest(div, gr.text, gr.mode, gr.sub);
   if (PF.groups !== G) return;
   if (!x && gr.q != null){
-    const dir = gr.mode === 'rest' ? 1 : -1;
+    const dir = gr.mode === 'rest' ? 1 : -1, key = pdfRestKey(gr.sub, dir, '');
     let d = gr.d || 1, nel = null;
     while (++d <= 3){
       const nq = gr.q + dir * d;
       if (nq < 1 || nq > PV.n) break;
-      if (PV.pt && PV.pt[nq - 1] === null) continue;
-      const key = gr.sub ? (dir > 0 ? gr.sub.slice(0, 16) : gr.sub.slice(-16)) : '';
-      if (PV.pt && PV.pt[nq - 1] && key.length >= 3 && !PV.pt[nq - 1].includes(key)) continue;
+      if (pdfSkipPage(nq, key)) continue;
       nel = pdfPageEl(nq); break;
     }
     if (nel){
@@ -4455,19 +4444,19 @@ $('#pdfSync').onclick = pdfJumpVoice;
 })();
 function pdfHold(ms){
   const end = performance.now() + ms;
-  if (PV.hold2){ PV.hold2.end = end; return; }
+  if (PV.anchor){ PV.anchor.end = end; return; }
   const v = pdfEl.getBoundingClientRect(), cy = v.top + pdfEl.clientHeight / 2, cx = v.left + pdfEl.clientWidth / 2;
   let pg = null;
   for (const d of pdfEl.children){ const r = d.getBoundingClientRect(); if (r.bottom >= cy){ pg = d; break; } }
   if (!pg) return;
   const r = pg.getBoundingClientRect();
   const h = {pg, fy:(cy - r.top) / r.height, fx:(cx - r.left) / r.width, oy:cy - v.top, ox:cx - v.left, end};
-  PV.hold2 = h;
+  PV.anchor = h;
   const step = () => {
-    if (PV.hold2 !== h) return;
+    if (PV.anchor !== h) return;
     pdfEl.scrollTop = h.pg.offsetTop + h.fy * h.pg.offsetHeight - h.oy;
     pdfEl.scrollLeft = h.pg.offsetLeft + h.fx * h.pg.offsetWidth - h.ox;
-    if (performance.now() < h.end) requestAnimationFrame(step); else PV.hold2 = null;
+    if (performance.now() < h.end) requestAnimationFrame(step); else PV.anchor = null;
   };
   step();
 }
@@ -4512,10 +4501,7 @@ const ttsSkip = d => {
   if (d > 0) t = T.units.findIndex(x => x.s > cur);
   else if (T.units.findIndex(x => x.s === cur) < T.u || (T.src && T.src.currentTime > 3 * T.src.playbackRate)) t = T.units.findIndex(x => x.s === cur);
   else { const ps = T.units.reduce((m, x) => x.s < cur ? x.s : m, -1); t = ps < 0 ? 0 : T.units.findIndex(x => x.s === ps); }
-  if (t < 0) return;
-  PF.paused = false;
-  if (T.state === 'loading'){ T.u = t; S.lu = t; S.ln = T.units.length; ttsMark(T.units[t].s); return; }
-  ttsJump(t, false, false); pdfFlashVoice();
+  if (t >= 0) ttsGoTo(t, false);
 };
 $('#ttsBack').onclick = () => ttsSkip(-1);
 $('#ttsFwd').onclick = () => ttsSkip(1);
@@ -5020,23 +5006,23 @@ function lkUnit(range){
     T.units.forEach(x => { st.push(N.length); N += ptNorm(x.t); });
     LK.nu = T.units; LK.N = N; LK.st = st;
   }
-  const up = pdfUnitPages(), p = +pg.dataset.p;
-  for (let k0 = k; k0 < H.hay.length; k0 += 24){
-    const key = H.hay.slice(k0, k0 + 48);
-    let best = -1, bd = Infinity;
-    for (const off of [0, 8, 16, 24]){
-      const q = key.substr(off, 16);
+  const up = pdfUnitPages(), p = +pg.dataset.p, hay = H.hay, N = LK.N;
+  const unitAt = pos => { let lo = 0, hi = LK.st.length - 1; while (lo < hi){ const m = (lo + hi + 1) >> 1; if (LK.st[m] <= pos) lo = m; else hi = m - 1; } return lo; };
+  const score = (h, n) => { let c = 0; for (let d = -60; d < 60; d++) if (h + d >= 0 && n + d >= 0 && hay[h + d] && hay[h + d] === N[n + d]) c++; return c; };
+  for (let k0 = k; k0 < hay.length; k0 += 24){
+    let best = -1, bs = -1;
+    for (const off of [0, 8, 16, 24, -8, -16, -24, -32]){
+      if (k0 + off < 0) continue;
+      const q = hay.substr(k0 + off, 16);
       if (q.length < 10) continue;
-      for (let i = LK.N.indexOf(q); i >= 0; i = LK.N.indexOf(q, i + 1)){
-        const pos = Math.max(0, i - off);
-        let lo = 0, hi = LK.st.length - 1;
-        while (lo < hi){ const m = (lo + hi + 1) >> 1; if (LK.st[m] <= pos) lo = m; else hi = m - 1; }
-        const dd = Math.abs((up[lo] || p) - p);
-        if (dd < bd){ bd = dd; best = lo; }
+      for (let i = N.indexOf(q); i >= 0; i = N.indexOf(q, i + 1)){
+        const pos = Math.max(0, i - off), u = unitAt(pos);
+        if (Math.abs((up[u] || p) - p) > 2) continue;
+        const sc = score(k0, pos);
+        if (sc > bs){ bs = sc; best = u; }
       }
-      if (best >= 0 && bd <= 1) break;
     }
-    if (best >= 0 && bd <= 2) return sentStart(best);
+    if (best >= 0) return sentStart(best);
   }
   for (let u = 0; u < T.units.length; u++) if ((up[u] || 0) > p) return sentStart(u);
   return -1;
@@ -5047,10 +5033,7 @@ $('#lkFrom').onclick = () => {
   if (u < 0) return;
   closeLookup();
   try { window.getSelection().removeAllRanges(); } catch {}
-  PF.paused = false;
-  if (T.state === 'idle') ttsStart(u);
-  else if (T.state === 'loading'){ T.u = u; S.lu = u; S.ln = T.units.length; ttsMark(T.units[u].s); }
-  else ttsJump(u, true, false);
+  ttsGoTo(u, true);
 };
 lkSpeakUi();
 
@@ -5060,7 +5043,6 @@ const ttsOk = () => !(window.claude && typeof window.claude.use === 'function') 
 
 const TTS_VOICES = [['af_bella','Bella','US · Female'],['af_heart','Heart','US · Female'],['af_nicole','Nicole','US · Female'],['am_michael','Michael','US · Male'],['am_puck','Puck','US · Male'],['bf_emma','Emma','UK · Female'],['bm_fable','Fable','UK · Male']];
 const ttsRate = () => T.boost ? Math.min(3, T.speed + 1) : T.speed;
-const TTS_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3];
 const TTS_URLS = ['https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm', 'https://esm.sh/kokoro-js@1.2.1'];
 const TTS_WORKER = `
 const URLS = ${JSON.stringify(TTS_URLS)};
@@ -5482,6 +5464,13 @@ function ttsSpeed(){
   spSync();
 }
 
+function ttsGoTo(u, resume){
+  PF.paused = false;
+  if (T.state === 'idle') ttsStart(u);
+  else if (T.state === 'loading'){ T.u = u; S.lu = u; S.ln = T.units.length; ttsMark(T.units[u].s); }
+  else ttsJump(u, resume, false);
+  pdfFlashVoice();
+}
 function ttsJump(u, resume, clear){
   if (T.state !== 'playing' && T.state !== 'paused') return;
   T.ended = false;
@@ -5611,12 +5600,7 @@ rEls.text.addEventListener('click', e => {
     if (String(window.getSelection())) return;
     const si = T.sp.indexOf(sp);
     const u = T.units.findIndex(x => x.s >= si);
-    if (u < 0) return;
-    PF.paused = false;
-    if (T.state === 'idle') ttsStart(u);
-    else if (T.state === 'loading'){ T.u = u; S.lu = u; S.ln = T.units.length; ttsMark(T.units[u].s); }
-    else ttsJump(u, true, false);
-    pdfFlashVoice();
+    if (u >= 0) ttsGoTo(u, true);
   }, 260);
 });
 const TRH = {t:0, down:false, swallow:false};
