@@ -5214,7 +5214,22 @@ let txSyncRaf = 0;
 rEls.scroll.addEventListener('scroll', () => { if (!txSyncRaf) txSyncRaf = requestAnimationFrame(() => { txSyncRaf = 0; txSync(); }); });
 window.addEventListener('resize', txSync);
 
+function ttsMedia(){
+  const ms = navigator.mediaSession;
+  if (!ms) return;
+  ms.playbackState = T.state === 'playing' ? 'playing' : T.state === 'paused' ? 'paused' : 'none';
+  if (T.state !== 'idle' && typeof MediaMetadata === 'function' && (!ms.metadata || ms.metadata.title !== (S.title || 'RSVP.READ'))) ms.metadata = new MediaMetadata({title:S.title || 'RSVP.READ', artist:'RSVP.READ'});
+}
+if (navigator.mediaSession){
+  const ms = navigator.mediaSession, on = (k, f) => { try { ms.setActionHandler(k, f); } catch {} };
+  on('play', () => { if (T.state === 'paused') ttsResume(); });
+  on('pause', () => { if (T.state === 'playing') ttsPause(); });
+  on('stop', () => { if (T.state !== 'idle') ttsStop(); });
+  on('previoustrack', () => ttsSkip(-1));
+  on('nexttrack', () => ttsSkip(1));
+}
 function ttsUi(){
+  ttsMedia();
   const b = tEls.btn;
   btnSet(b, T.state === 'loading' ? (T.pct ? `Loading ${T.pct}%` : 'Loading…') : T.state === 'playing' && T.buf ? 'Loading…' : T.state === 'playing' ? `${ic('pause')}Pause` : T.state === 'paused' ? (T.ended ? `${ic('replay')}Replay` : `${ic('play')}Resume`) : `${TTS_ICON}Listen`);
   b.classList.toggle('on', T.state !== 'idle');
@@ -5349,6 +5364,8 @@ function ttsPlay(i){
   a.playbackRate = ttsRate();
   applyVol(a);
   a.onended = () => { if (T.src !== a) return; T.src = null; ttsPlay(i + 1); };
+  a.onpause = () => { if (T.src === a && T.state === 'playing' && !a.ended){ T.state = 'paused'; ttsUi(); savePos(); } };
+  a.onplay = () => { if (T.src === a && T.state === 'paused'){ T.state = 'playing'; ttsUi(); } };
   T.src = a;
   a.play().catch(() => {});
 }
