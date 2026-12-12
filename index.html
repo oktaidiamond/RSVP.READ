@@ -3765,12 +3765,12 @@ function pdfInkGap(pg, pr, ln, x0, x1, minPx){
 function pdfInkEnd(pg, pr, ln, pw, nl, nw){
   const endX = ln.l + ln.w, gap = nl - endX, reach = Math.max(10, 1.5 * gap, nw);
   const g = pdfInkGap(pg, pr, ln, endX - pw - reach, nl + reach, Math.max(1.5, 0.4 * gap));
-  if (g && g.a > endX && g.a - endX <= reach + pw) ln.w = g.a - ln.l;
+  if (g && Math.abs(g.a - endX) <= reach + pw && g.a > ln.l + 2) ln.w = g.a - ln.l;
 }
 function pdfInkStart(pg, pr, ln, pr2, fw, pw){
   const gap = ln.l - pr2, reach = Math.max(10, 1.5 * gap, fw);
   const g = pdfInkGap(pg, pr, ln, pr2 - pw - reach, ln.l + reach, Math.max(1.5, 0.4 * gap));
-  if (g && g.b < ln.l && ln.l - g.b <= reach + fw){ ln.w += ln.l - g.b; ln.l = g.b; }
+  if (g && Math.abs(g.b - ln.l) <= reach + fw && g.b < ln.l + ln.w - 2){ ln.w += ln.l - g.b; ln.l = g.b; }
 }
 function pdfRects(pg, H, start, end, need){
   const {at, spans} = H;
