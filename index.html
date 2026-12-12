@@ -19,14 +19,10 @@ body.light-mode{
   --shadow:0 10px 30px rgba(40,30,10,.08),0 2px 6px rgba(40,30,10,.06);
 }
 body[data-accent=mono]{--accent:#e8e8f0;--accent2:#8a8a96;--on-accent:#0d0d0f}
-body[data-accent=phthalo]{--accent:#1f6fa5;--accent2:#3b8fc4}
-body[data-accent=viridian]{--accent:#2b8a6e;--accent2:#46a98a}
+body[data-accent=phthalo]{--accent:#0b4f7e;--accent2:#2a76ad}
+body[data-accent=viridian]{--accent:#005651;--accent2:#0a7068}
 body[data-accent=blush]{--accent:#ffc2df;--accent2:#ff9ac8;--on-accent:#2b0f1d}
-body.light-mode:not([data-accent]){--accent:#e02f2f;--accent2:#ec7a32}
 body.light-mode[data-accent=mono]{--accent:#1a1a22;--accent2:#6c6c78;--on-accent:#f2f0eb}
-body.light-mode[data-accent=phthalo]{--accent:#0b4f7e;--accent2:#2a76ad}
-body.light-mode[data-accent=viridian]{--accent:#17664f;--accent2:#2a8a6e}
-body.light-mode[data-accent=blush]{--accent:#c93b81;--accent2:#e0629f;--on-accent:#fff}
 .theme-pop{position:fixed;z-index:260;width:210px;padding:10px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 32px rgba(0,0,0,.45);animation:fadeIn .12s ease}
 .theme-pop[hidden]{display:none}
 .theme-pop .tp-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:2px 2px 8px}
@@ -565,6 +561,7 @@ try{const t=JSON.parse(localStorage.getItem('rsvp-theme')||'{}');if(t.light)docu
 <symbol id="ic-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
 <symbol id="ic-transcript" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h6M7 14h10"/></symbol>
 <symbol id="ic-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+<symbol id="ic-save" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></symbol>
 <symbol id="ic-paste" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></symbol>
 <symbol id="ic-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></symbol>
 </defs></svg>
@@ -672,7 +669,7 @@ try{const t=JSON.parse(localStorage.getItem('rsvp-theme')||'{}');if(t.light)docu
           <div class="drop-icon"><svg class="ic"><use href="#ic-up"/></svg></div>
           <p>Drop a file or click to browse</p>
           <small>.txt or .pdf</small>
-          <input type="file" id="fileInput" accept=".txt,.pdf,text/plain,application/pdf" hidden>
+          <input type="file" id="fileInput" accept=".txt,.pdf,.json,text/plain,application/pdf,application/json" hidden>
         </div>
         <div class="status" id="uploadStatus"><div class="status-row"><span class="status-text"></span><button class="status-x" title="Dismiss"><svg class="ic"><use href="#ic-x"/></svg></button></div><div class="status-bar"><i></i></div></div>
         <div class="upload-actions" id="uploadActions">
@@ -1230,7 +1227,7 @@ new ResizeObserver(() => recenterTicker()).observe(els.ticker);
 document.fonts.ready.then(align);
 
 const THEME_KEY = 'rsvp-theme';
-const ACCENTS = [['red','Red','#ff3b3b','#e02f2f'],['mono','Monochrome','#e8e8f0','#1a1a22'],['phthalo','Phthalo','#1f6fa5','#0b4f7e'],['viridian','Viridian','#2b8a6e','#17664f'],['blush','Blush','#ffc2df','#c93b81']];
+const ACCENTS = [['red','Red','#ff3b3b','#ff3b3b'],['mono','Monochrome','#e8e8f0','#1a1a22'],['phthalo','Phthalo','#0b4f7e','#0b4f7e'],['viridian','Viridian','#005651','#005651'],['blush','Blush','#ffc2df','#ffc2df']];
 const themeSave = () => { try { localStorage.setItem(THEME_KEY, JSON.stringify({light:document.body.classList.contains('light-mode'), accent:document.body.dataset.accent || 'red'})); } catch {} };
 const themePop = document.createElement('div');
 themePop.className = 'theme-pop';
@@ -2091,9 +2088,20 @@ async function handleFile(file, direct){
   U.pdfBytes = null; U.scanPdf = null; U.job++; U.xaiPart = null; xaiResumeUi();
   const job = U.job;
   if (box._ctrl) box._ctrl.abort();
+  if (/\.json$/i.test(name)){
+    try {
+      const j = JSON.parse(await file.text());
+      if (!j || j.rsvp !== 1 || typeof j.data !== 'string') throw 0;
+      const bin = atob(j.data), u = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      srcLoad(u.buffer);
+      setStatus(box, {text:`Opened ${name}`, type:'ok'});
+    } catch { setStatus(box, {text:'That file isn’t a saved RSVP book', type:'err'}); }
+    return;
+  }
   const isPdf = /\.pdf$/i.test(name) || file.type === 'application/pdf';
   const isTxt = /\.txt$/i.test(name) || file.type === 'text/plain';
-  if (!isPdf && !isTxt){ setStatus(box, {text:'Only .txt and .pdf files are supported', type:'err'}); return; }
+  if (!isPdf && !isTxt){ setStatus(box, {text:'Only .txt and .pdf files or saved books are supported', type:'err'}); return; }
   const sig = jobBegin(box);
   try {
     let text, lines = null, scanned = false;
@@ -2774,6 +2782,7 @@ function openMenu(btn, e, row){
     {t:'Rename', i:'rename', fn:() => row._rename()},
     {t:'Edit text', i:'edit', fn:() => editEntry(en)},
     {t:'Copy source', i:'copy', fn:() => copySource(en)},
+    {t:'Save as file', i:'save', fn:() => saveSource(en)},
     {t:'Fix spelling', i:'text', fn:() => runFix(en), off:recentBusy},
     {t:'Clean with AI', fn:() => runClean(en), off:recentBusy, sure:!!en.cleaned, ai:true, i:'ai'},
     {t:n > 1 ? `Undo last change · ${n}` : 'Undo last change', i:'undo', fn:() => recentUndo(en.id), off:!n},
@@ -2893,22 +2902,65 @@ function renderRecent(){
 }
 
 const SRC_TYPE = 'web application/x-rsvp-source';
+async function srcPack(en){
+  const pdf = en.pdf ? await pdfGet(en.pdf) : null;
+  const live = S.text === en.text && S.words.length > 0;
+  const h = {v:1, title:en.title, text:en.text, cleaned:!!en.cleaned, lines:en.lines || null, thumb:en.thumb || null, hasPdf:!!pdf, inv:en.inv == null ? null : en.inv};
+  if (live){
+    h.pos = S.idx / S.words.length; h.view = S.pdfView ? 'pdf' : '';
+    h.pa = S.pdfView ? pdfAnchor() : (S.pa || null); h.zoom = S.pdfView ? PV.zoom : (S.pz || 1);
+    h.lu = S.lu; h.ln = S.ln;
+  } else {
+    h.pos = en.pos || 0; h.view = en.view || ''; h.pa = en.pa || null; h.zoom = en.zoom || 1; h.lu = en.lu; h.ln = en.ln;
+  }
+  const head = new TextEncoder().encode(JSON.stringify(h));
+  const len = new Uint8Array(4);
+  new DataView(len.buffer).setUint32(0, head.length);
+  const parts = [len, head];
+  if (pdf) parts.push(pdf);
+  return {blob:new Blob(parts, {type:SRC_TYPE}), pdf:!!pdf};
+}
+function srcLoad(buf){
+  const hl = new DataView(buf).getUint32(0);
+  const h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
+  const pdf = h.hasPdf ? new Uint8Array(buf.slice(4 + hl)) : null;
+  if (!loadText(h.text, {title:h.title, cleaned:h.cleaned, lines:h.lines, pdf, thumb:h.thumb, pos:h.pos, view:h.view, lu:h.lu, ln:h.ln, pa:h.pa, zoom:h.zoom})) throw 0;
+  if (h.inv != null && pdf){
+    const all = readRecent(), e = all.find(x => x.text === S.text);
+    if (e){ e.inv = h.inv; writeRecent(all); pdfInvSet(h.inv === 1); }
+  }
+}
 async function copySource(en){
   try {
-    const pdf = en.pdf ? await pdfGet(en.pdf) : null;
-    const live = S.text === en.text && S.words.length > 0;
-    const head = new TextEncoder().encode(JSON.stringify({v:1, title:en.title, text:en.text, cleaned:!!en.cleaned, lines:en.lines || null, pos:live ? S.idx / S.words.length : (en.pos || 0), view:live ? (S.pdfView ? 'pdf' : '') : (en.view || ''), thumb:en.thumb || null, hasPdf:!!pdf}));
-    const len = new Uint8Array(4);
-    new DataView(len.buffer).setUint32(0, head.length);
-    const parts = [len, head];
-    if (pdf) parts.push(pdf);
-    const item = {'text/plain': new Blob([en.text], {type:'text/plain'}), [SRC_TYPE]: new Blob(parts, {type:SRC_TYPE})};
-    await navigator.clipboard.write([new ClipboardItem(item)]);
+    const {blob, pdf} = await srcPack(en);
+    await navigator.clipboard.write([new ClipboardItem({'text/plain': new Blob([en.text], {type:'text/plain'}), [SRC_TYPE]: blob})]);
     warn(pdf ? 'Source copied with PDF' : 'Source copied');
   } catch (err) {
     try { await navigator.clipboard.writeText(en.text); warn('Copied text only · source copy not supported here', true); }
     catch { warn('Copy failed', true); }
   }
+}
+async function saveSource(en){
+  try {
+    const {blob} = await srcPack(en);
+    const buf = new Uint8Array(await blob.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+    const data = JSON.stringify({rsvp:1, data:btoa(bin)});
+    const name = (en.title.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'book') + '.rsvp.json';
+    if (claudeOn()){
+      const dl = await window.claude.use('downloads');
+      if (!dl) throw 0;
+      try { await dl.save({filename:name, data}); }
+      catch (e) { if (e && e.code !== 'declined') warn('Save failed', true); }
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([data], {type:'application/json'}));
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  } catch { warn('Save failed', true); }
 }
 async function pasteSource(){
   let items;
@@ -2916,15 +2968,9 @@ async function pasteSource(){
   catch { warn('Clipboard access blocked', true); return; }
   for (const it of items){
     if (!it.types.includes(SRC_TYPE)) continue;
-    try {
-      const buf = await (await it.getType(SRC_TYPE)).arrayBuffer();
-      const hl = new DataView(buf).getUint32(0);
-      const h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
-      const pdf = h.hasPdf ? new Uint8Array(buf.slice(4 + hl)) : null;
-      if (!loadText(h.text, {title:h.title, cleaned:h.cleaned, lines:h.lines, pdf, thumb:h.thumb, pos:h.pos, view:h.view})) throw 0;
-      warn('Source pasted');
-      return;
-    } catch { warn('Couldn’t read copied source', true); return; }
+    try { srcLoad(await (await it.getType(SRC_TYPE)).arrayBuffer()); warn('Source pasted'); }
+    catch { warn('Couldn’t read copied source', true); }
+    return;
   }
   warn('No copied source on the clipboard', true);
 }
