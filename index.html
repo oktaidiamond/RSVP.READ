@@ -5108,27 +5108,23 @@ const ttsRate = () => T.boost ? Math.min(3, T.speed + 1) : T.speed;
 const TTS_URLS = ['https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm', 'https://esm.sh/kokoro-js@1.2.1'];
 const TTS_WORKER = `
 const URLS = ${JSON.stringify(TTS_URLS)};
-let tts = null, MOD = null, DEV = 'wasm', DT = 'q8', latest = 0, queue = Promise.resolve();
+let tts = null, MOD = null, DEV = 'wasm', latest = 0, queue = Promise.resolve();
 const files = {};
 self.onmessage = e => {
   const m = e.data;
   if (m.type === 'epoch'){ latest = m.epoch; return; }
-  if (m.type === 'load'){ load(m.gpu, m.f16, m.voice); return; }
+  if (m.type === 'load'){ load(m.gpu, m.voice); return; }
   if (m.type === 'gen'){ latest = Math.max(latest, m.epoch); queue = queue.then(() => gen(m)); }
 };
-async function load(gpu, f16, voice){
+async function load(gpu, voice){
   try {
     let mod = null;
     for (const u of URLS){ try { mod = await import(u); break; } catch (err) {} }
     if (!mod) throw new Error('import');
     MOD = mod;
-    const tries = gpu ? [...(f16 ? [['webgpu','fp16']] : []), ['webgpu','fp32'], ['wasm','q8']] : [['wasm','q8']];
+    const tries = gpu ? [['webgpu','fp32'], ['wasm','q8']] : [['wasm','q8']];
     for (const [device, dtype] of tries){
-      try {
-        tts = await open(device, dtype); DEV = device; DT = dtype;
-        if (dtype === 'fp16' && !good(await tts.generate('Testing the voice.', {voice, speed:1}))) throw new Error('nan');
-        break;
-      } catch (err) { tts = null; }
+      try { tts = await open(device, dtype); DEV = device; break; } catch (err) { tts = null; }
     }
     if (!tts) throw new Error('model');
     postMessage({type:'prep'});
@@ -5149,21 +5145,11 @@ function open(device, dtype){
     }
   });
 }
-function good(a){
-  const s = a && a.audio;
-  if (!s || !s.length) return false;
-  for (let i = 0; i < s.length; i += 97) if (!Number.isFinite(s[i])) return false;
-  return true;
-}
 async function speak(text, voice, speed){
-  try {
-    const a = await tts.generate(text, {voice, speed});
-    if (good(a) || DT !== 'fp16') return a;
-    tts = await open('webgpu', 'fp32'); DT = 'fp32';
-    return await tts.generate(text, {voice, speed});
-  } catch (err) {
+  try { return await tts.generate(text, {voice, speed}); }
+  catch (err) {
     if (DEV !== 'webgpu') throw err;
-    tts = await open('wasm', 'q8'); DEV = 'wasm'; DT = 'q8';
+    tts = await open('wasm', 'q8'); DEV = 'wasm';
     return await tts.generate(text, {voice, speed});
   }
 }
@@ -5337,7 +5323,7 @@ function ttsUi(){
 }
 
 async function gpuOk(){
-  try { const a = navigator.gpu && await navigator.gpu.requestAdapter(); return {gpu:!!a, f16:!!(a && a.features.has('shader-f16'))}; } catch { return {gpu:false, f16:false}; }
+  try { return !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch { return false; }
 }
 
 function ttsWorker(){
@@ -5355,7 +5341,7 @@ function ttsWorker(){
       else if (m.type === 'fail'){ if (typeof m.id === 'string') lkFail(m); else if (m.epoch === T.epoch) T.asked.delete(m.id); }
     };
     w.onerror = () => { T.ready = null; T.worker = null; rej(new Error('load')); };
-    gpuOk().then(g => w.postMessage({type:'load', gpu:g.gpu, f16:g.f16, voice:T.voice}));
+    gpuOk().then(gpu => w.postMessage({type:'load', gpu, voice:T.voice}));
   });
   return T.ready;
 }
