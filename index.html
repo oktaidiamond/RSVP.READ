@@ -311,7 +311,8 @@ body.read-mode .reading{display:block;position:fixed;inset:0;z-index:40;backgrou
 .read-dock{position:absolute;left:0;right:0;bottom:0;padding-bottom:1.125rem;pointer-events:none;z-index:3}
 .read-dock-inner{max-width:52.5rem;padding:0 1.5rem;display:flex;flex-direction:column;gap:0.625rem;pointer-events:auto}
 .read-meta{display:flex;justify-content:space-between;gap:0.75rem;margin-bottom:-0.375rem;font-family:'DM Mono',monospace;font-size:0.6875rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.read-meta span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.read-meta span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.read-meta span:last-child{flex:none;white-space:nowrap}
 .read-bar{height:0.1875rem;border-radius:2px;background:var(--surface2);overflow:hidden;transition:transform .15s ease}
 .seek:hover .read-bar,.seek.drag .read-bar{transform:scaleY(1.6)}
 .read-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2))}
