@@ -5113,16 +5113,16 @@ const files = {};
 self.onmessage = e => {
   const m = e.data;
   if (m.type === 'epoch'){ latest = m.epoch; return; }
-  if (m.type === 'load'){ load(m.gpu, m.voice); return; }
+  if (m.type === 'load'){ load(m.gpu, m.f16, m.voice); return; }
   if (m.type === 'gen'){ latest = Math.max(latest, m.epoch); queue = queue.then(() => gen(m)); }
 };
-async function load(gpu, voice){
+async function load(gpu, f16, voice){
   try {
     let mod = null;
     for (const u of URLS){ try { mod = await import(u); break; } catch (err) {} }
     if (!mod) throw new Error('import');
     MOD = mod;
-    const tries = gpu ? [['webgpu','fp32'], ['wasm','q8']] : [['wasm','q8']];
+    const tries = gpu ? [...(f16 ? [['webgpu','fp16']] : []), ['webgpu','fp32'], ['wasm','q8']] : [['wasm','q8']];
     for (const [device, dtype] of tries){
       try { tts = await open(device, dtype); DEV = device; break; } catch (err) { tts = null; }
     }
@@ -5323,7 +5323,7 @@ function ttsUi(){
 }
 
 async function gpuOk(){
-  try { return !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch { return false; }
+  try { const a = navigator.gpu && await navigator.gpu.requestAdapter(); return {gpu:!!a, f16:!!(a && a.features.has('shader-f16'))}; } catch { return {gpu:false, f16:false}; }
 }
 
 function ttsWorker(){
@@ -5341,7 +5341,7 @@ function ttsWorker(){
       else if (m.type === 'fail'){ if (typeof m.id === 'string') lkFail(m); else if (m.epoch === T.epoch) T.asked.delete(m.id); }
     };
     w.onerror = () => { T.ready = null; T.worker = null; rej(new Error('load')); };
-    gpuOk().then(gpu => w.postMessage({type:'load', gpu, voice:T.voice}));
+    gpuOk().then(g => w.postMessage({type:'load', gpu:g.gpu, f16:g.f16, voice:T.voice}));
   });
   return T.ready;
 }
